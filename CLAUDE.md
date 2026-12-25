@@ -12,7 +12,7 @@
 - Commit and push with the `commit` skill (`.claude/skills/commit/SKILL.md`). Never add Claude attribution or
   `Co-Authored-By` lines, and commit with the GitHub noreply identity.
 - Tests use `jest-expo` with React Native Testing Library.
-- Inactivity logout is 5 minutes.
+- Inactivity lock is 5 minutes. It locks the app (token and first name stay in secure storage, user data is cleared) and the PIN unlocks it. Only the user's Log out forgets the device. 3 wrong PINs lock log in for 15 minutes.
 - Sign-up is one route per step: `/phone`, `/otp`, `/identity`, `/pin` (create and confirm are two stages of one screen,
   so `/pin-confirm` is gone) and `/ready` (inside the signed-in group). `expo-clipboard` is approved for Copy.
 - OTP: 6 digits, resend after 60 seconds, the first send plus 3 resends, 5 wrong codes lock for 15 minutes.
