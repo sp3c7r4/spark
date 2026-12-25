@@ -4,7 +4,7 @@ import {
 	reportUnauthorized,
 	resetUnauthorized,
 } from "../services/api/unauthorized";
-import { getToken } from "../services/auth-storage";
+import { getName, getToken } from "../services/auth-storage";
 import { useSession } from "./session";
 import { useSettings } from "./settings";
 
@@ -18,6 +18,7 @@ const profile = {
 beforeEach(async () => {
 	await AsyncStorage.clear();
 	await SecureStore.deleteItemAsync("spark.session.token");
+	await SecureStore.deleteItemAsync("spark.session.name");
 	useSession.setState(useSession.getInitialState());
 	resetUnauthorized();
 });
@@ -56,18 +57,45 @@ describe("session store", () => {
 		expect(await getToken()).toBeNull();
 		expect(useSettings.getState().themeMode).toBe("dark");
 	});
-	it("records why the session ended", async () => {
-		await useSession.getState().signIn(profile, "t");
-		await useSession.getState().signOut("inactivity");
-		expect(useSession.getState().notice).toBe("inactivity");
+	it("remembers the first name for Log in, in secure storage", async () => {
+		await useSession.getState().signIn(profile, "token-abc");
+		expect(await getName()).toBe("Satar");
+		const keys = await AsyncStorage.getAllKeys();
+		for (const key of keys) {
+			expect(await AsyncStorage.getItem(key)).not.toContain("Satar");
+		}
+		useSession.setState(useSession.getInitialState());
+		await useSession.getState().restore();
+		expect(useSession.getState()).toMatchObject({
+			status: "locked",
+			firstName: "Satar",
+		});
 	});
-	it("ends the session when the API reports unauthorized", async () => {
+	it("forgets the name on Log out", async () => {
+		await useSession.getState().signIn(profile, "token-abc");
+		await useSession.getState().signOut("user");
+		expect(await getName()).toBeNull();
+		expect(useSession.getState().firstName).toBeNull();
+	});
+	it("locks on inactivity: user data goes, token and name stay", async () => {
+		await useSession.getState().signIn(profile, "token-abc");
+		await useSession.getState().signOut("inactivity");
+		expect(useSession.getState()).toMatchObject({
+			status: "locked",
+			profile: null,
+			firstName: "Satar",
+			notice: "inactivity",
+		});
+		expect(await getToken()).toBe("token-abc");
+		expect(await getName()).toBe("Satar");
+	});
+	it("locks the session when the API reports unauthorized", async () => {
 		await useSession.getState().signIn(profile, "t");
 		useSession.getState().listenForUnauthorized();
 		reportUnauthorized();
 		reportUnauthorized();
 		await new Promise((r) => setTimeout(r, 0));
-		expect(useSession.getState().status).toBe("signed-out");
+		expect(useSession.getState().status).toBe("locked");
 		expect(useSession.getState().notice).toBe("unauthorized");
 	});
 });

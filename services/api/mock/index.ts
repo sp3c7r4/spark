@@ -23,6 +23,9 @@ const LOCK_SECONDS = 900;
 const MAX_SENDS = 4;
 const MAX_WRONG_CODES = 5;
 const MAX_BVN_FAILS = 3;
+const MAX_WRONG_PINS = 3;
+/* @info - A token the mock has not seen (the app was reloaded) accepts this PIN. The counts live in memory, so a reload resets them. The live server must count wrong PINs per account, not per token string. */
+const DEV_PIN = "4829";
 
 const details: AccountDetails = {
 	accountNumber: "3104882651",
@@ -58,6 +61,8 @@ export function createMockApi(options: MockOptions = {}) {
 	const lockedUntil = new Map<string, number>();
 	const signups = new Map<string, SignupSession>();
 	const created = new Map<string, Created>();
+	const pins = new Map<string, string>();
+	const wrongPins = new Map<string, number>();
 	let issued = 0;
 
 	async function enter(): Promise<void> {
@@ -178,12 +183,33 @@ export function createMockApi(options: MockOptions = {}) {
 				};
 				// A timeout loses the reply but the account is still made, once.
 				created.set(idempotencyKey, result);
+				pins.set(result.sessionToken, pin);
 				signups.delete(token);
 				if (controls.timeoutNext) {
 					controls.timeoutNext = false;
 					throw new ApiError("timeout");
 				}
 				return result;
+			},
+			async unlock({ token, pin }) {
+				await enterPublic();
+				const already = locked(`pin:${token}`);
+				if (already) throw already;
+				if (pin !== (pins.get(token) ?? DEV_PIN)) {
+					const wrong = (wrongPins.get(token) ?? 0) + 1;
+					wrongPins.set(token, wrong);
+					if (wrong >= MAX_WRONG_PINS) {
+						wrongPins.delete(token);
+						throw lock(`pin:${token}`);
+					}
+					throw new ApiError("validation", undefined, {
+						triesLeft: MAX_WRONG_PINS - wrong,
+					});
+				}
+				wrongPins.delete(token);
+				const sessionToken = `mock-session-token-${Math.random().toString(36).slice(2, 10)}`;
+				pins.set(sessionToken, pin);
+				return { profile: { ...profile }, sessionToken };
 			},
 		},
 		account: {

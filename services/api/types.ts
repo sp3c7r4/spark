@@ -47,6 +47,9 @@ export type CreateAccountRequest = {
 	idempotencyKey: string;
 };
 
+/* @info - The stored token and the PIN go in one request, are never logged, and are never echoed in an error. */
+export type UnlockRequest = { token: string; pin: string };
+
 export interface ApiClient {
 	auth: {
 		/** `phone` is E.164, for example `+2348035550142`. */
@@ -55,6 +58,10 @@ export interface ApiClient {
 		verifyBvn(request: VerifyBvnRequest): Promise<{ firstName: string }>;
 		createAccount(
 			request: CreateAccountRequest,
+		): Promise<{ profile: Profile; sessionToken: string }>;
+		/** Swaps the stored token and a PIN for a new session token. */
+		unlock(
+			request: UnlockRequest,
 		): Promise<{ profile: Profile; sessionToken: string }>;
 	};
 	account: {

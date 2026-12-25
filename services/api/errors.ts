@@ -27,6 +27,8 @@ export class ApiError extends Error {
 	readonly fields: Record<string, string>;
 	/** For `locked`: how long to wait, in seconds. */
 	readonly retryAfterSeconds?: number;
+	/** For a wrong PIN: how many tries are left before a lockout. */
+	readonly triesLeft?: number;
 
 	constructor(
 		kind: ApiErrorKind,
@@ -34,6 +36,7 @@ export class ApiError extends Error {
 		options: {
 			fields?: Record<string, string>;
 			retryAfterSeconds?: number;
+			triesLeft?: number;
 		} = {},
 	) {
 		super(kind);
@@ -42,6 +45,7 @@ export class ApiError extends Error {
 		this.userMessage = userMessage ?? defaultMessages[kind];
 		this.fields = options.fields ?? {};
 		this.retryAfterSeconds = options.retryAfterSeconds;
+		this.triesLeft = options.triesLeft;
 	}
 }
 
