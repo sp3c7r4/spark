@@ -29,7 +29,7 @@ The app today has Expo Router, a stub in-memory session (`lib/session.tsx`), a p
 - **D9. Unauthorized handling has one choke point:** the API client calls `onUnauthorized` once (guarded by a flag), which ends the session. Screens never handle it.
 - **D10. Inactivity timer** is a hook at the signed-in layout that listens to touches through a root `onTouchStart` capture, using a configured value (default 5 minutes, open question). App backgrounding does not extend the period.
 - **D11. Offline detection** uses NetInfo through one `useOnline()` hook feeding the offline banner. Screens use `useOnline()` to disable network actions.
-- **D12. Primitives are minimal and controlled**: Screen, Button, TextField, PinPad, Sheet, Row, StatusChip, Banner, Skeleton. Each is built from tokens only. Icons use one icon set (open question).
+- **D12. Primitives are minimal and controlled**: Screen, Button, TextField, PinPad, Sheet, Row, StatusChip, Banner, Skeleton. Each is built from tokens only. Icons are the exact SVGs drawn in the canvas (Phosphor-style, 256 unit grid, `currentColor`), extracted into `components/ui/icons.ts` and drawn by one `Icon` component on `react-native-svg`. No icon library. Rejected: `@expo/vector-icons` or `phosphor-react-native`, because they add a dependency and may not match the canvas shapes.
 - **D13. A dev-only gallery route** `app/(dev)/gallery.tsx`, available only when `__DEV__`, renders every primitive in both themes so Gate 3 can screenshot them.
 
 **Rejected alternatives:** TanStack Query for server state (extra dependency, not requested, and the mock layer is simple); Redux (heavier than Zustand); `react-native-mmkv` for storage (needs a development build, not Expo Go).
@@ -80,17 +80,15 @@ Canvas boards used to derive tokens and components: HomeLight, HomeDark (colours
 
 ## Dependencies (each named here as required)
 
-`zustand` (state, tiny, pure JS), `@react-native-async-storage/async-storage` (settings storage, in Expo Go), `expo-secure-store` (token), `expo-crypto` (UUIDs), `expo-font` and `@expo-google-fonts/geologica` (type), `@react-native-community/netinfo` (offline). All are bundled in Expo Go or pure JS. A test runner and an icon set are open questions and need approval before install.
+`zustand` (state, tiny, pure JS), `@react-native-async-storage/async-storage` (settings storage, in Expo Go), `expo-secure-store` (token), `expo-crypto` (UUIDs), `expo-font` and `@expo-google-fonts/geologica` (type), `@react-native-community/netinfo` (offline). All are bundled in Expo Go or pure JS. The test runner is `jest-expo` with React Native Testing Library, approved by the user, and installed as dev dependencies.
 
 ## Risks / Trade-offs
 
 - A number for kobo loses exactness above 2^53, far beyond any real balance; guarded by `isSafeInteger`.
 - Waiting for fonts and hydration delays first render slightly; the native splash covers it.
 - A mock that is too forgiving hides problems; the failure and timeout switches exist to avoid that.
-- The inactivity timeout and icon set are undecided and could change a few tasks.
+- The canvas icons look like Phosphor (MIT licence). Confirm the licence and keep its notice before shipping, and expect to add icons as later features need new ones.
 
 ## Open Questions
 
-- Test runner (suggested: jest-expo with React Native Testing Library).
-- Inactivity timeout (suggested: 5 minutes).
-- Icon set (suggested: `@expo/vector-icons`, bundled with Expo).
+None. The test runner (`jest-expo` with React Native Testing Library) and the 5 minute inactivity timeout were approved by the user. Icons come from the canvas.

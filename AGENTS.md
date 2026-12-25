@@ -76,8 +76,8 @@ below for whether it needs my approval.
 - Follow `tasks.md` in order: foundations and logic first, then screens.
 - Write tests from the acceptance checks. Show them red for the right reason, then green, then refactor. Fix the code to
   get green: every existing test stays at full strength.
-- Pure logic (money, stores, the API mock, validators) gets unit tests. No test runner is chosen yet: ask before adding
-  one.
+- Pure logic (money, stores, the API mock, validators) gets unit tests with `jest-expo`. Components get React Native
+  Testing Library tests where behaviour matters.
 - Screens are cloned from the canvas boards listed in the spec. Use theme tokens and shared components, never literal
   colours or one-off copies of a component.
 - Tests need no internet, emulator or backend. Checks against a real device are a separate step in Gate 3.
@@ -90,8 +90,7 @@ say which. Paste results into a "## Validation" section at the end of `tasks.md`
 
 1. Lint and format: `npx biome ci .`.
 2. Type check: `npm run typecheck`.
-3. Tests: run the suite once and report real counts, including failures that existed before. If no runner exists, say
-   so.
+3. Tests: `npm test` once. Report real counts, including failures that existed before.
 4. Bundle: `npx expo export --platform android`, then delete `dist/`. Also run `npx expo-doctor` and report warnings.
 5. Run it on the Android emulator (see "This machine") and screenshot each changed screen with `agent-device`, light and
    dark. Compare against the canvas board and list every visible difference. Include one failure or empty state.

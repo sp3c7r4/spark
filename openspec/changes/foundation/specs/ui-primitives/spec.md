@@ -76,3 +76,14 @@ Interactive elements SHALL have accessible roles and labels, and icon-only contr
 #### Scenario: Icon-only button
 - **WHEN** a close icon button is rendered
 - **THEN** screen readers announce it as Close, button
+
+### Requirement: Icons
+The app SHALL draw icons from one shared set taken from the design canvas, rendered by a single icon component that takes a name, size and colour. Icons SHALL take their colour from the theme by default, and decorative icons SHALL be hidden from assistive technology.
+
+#### Scenario: Icon follows the theme
+- **WHEN** an icon is rendered with no colour given in the dark theme
+- **THEN** it uses the theme text colour
+
+#### Scenario: Unknown icon name
+- **WHEN** a screen asks for an icon that is not in the set
+- **THEN** the build fails type checking instead of showing a blank space

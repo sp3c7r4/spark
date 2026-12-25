@@ -2,7 +2,7 @@
 
 ## 1. Money
 
-- [ ] 1.1 Decide the test runner with the user and install it (Stops me: new dependency)
+- [ ] 1.1 Install `jest-expo` and React Native Testing Library as dev dependencies and add a `test` script (approved)
 - [ ] 1.2 Write failing tests for kobo parse, format, split and signed display (AC3)
 - [ ] 1.3 Implement `lib/money.ts` until the tests pass
 
@@ -33,9 +33,10 @@
 
 - [ ] 5.1 Add Screen, Button and TextField (AC10)
 - [ ] 5.2 Add PinPad with a once-only completion callback and no retained digits (AC10)
-- [ ] 5.3 Add Sheet, Row and StatusChip
-- [ ] 5.4 Add Banner (offline, frozen), Skeleton, loading, error and empty views, and `useOnline()` (AC9)
-- [ ] 5.5 Add the development-only gallery route showing every primitive in both themes
+- [ ] 5.3 Inventory every distinct icon across the canvas boards, extract them to `components/ui/icons.ts` with their viewBox, and add the `Icon` component with a size and colour prop (AC10)
+- [ ] 5.4 Add Sheet, Row and StatusChip
+- [ ] 5.5 Add Banner (offline, frozen), Skeleton, loading, error and empty views, and `useOnline()` (AC9)
+- [ ] 5.6 Add the development-only gallery route showing every primitive and every icon in both themes
 
 ## 6. Wrap up
 
