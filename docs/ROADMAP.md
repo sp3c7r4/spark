@@ -8,6 +8,7 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 
 | Date       | Feature                                                                        | Verified by                                           |
 | ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| 2026-12-25 | Spark chat: type or say it, Review, PIN, Sent, Pending, Declined (voice is a stand-in) | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Bill payments: Airtime and data, Electricity, review, PIN, results             | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Send money, Receive                                                            | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Settings, Edit profile, Transfer limit, Freeze, Account frozen                 | Gate 3, emulator light and dark, fresh-context review |
@@ -23,7 +24,7 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 
 ## In Progress
 
-Nothing. Next: `spark-chat`.
+Nothing.
 
 ## Backlog
 
@@ -31,7 +32,11 @@ Each item is one OpenSpec change, in build order.
 
 Placeholders are removed by the feature that replaces each screen.
 
-1. `spark-chat`: Chat start, Voice, Approve or decline, PIN, Sent, Pending, Declined
+Nothing left in the screen list. Left out of `spark-chat`, each needs approval for a new dependency or a new API:
+
+- Real voice recording (`expo-audio`) and bill photos (`expo-image-picker`). The mic shows a fixed sentence for now.
+- Chat history button and a stored conversation.
+- Chat should say a Pending payment is in Activity with a link.
 
 Small items found in the `sign-up` review, to pick up inside the feature that owns them:
 
