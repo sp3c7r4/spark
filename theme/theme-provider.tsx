@@ -26,8 +26,7 @@ export function ThemeProvider({
 
 	/* @info - Telling the OS our choice keeps native pieces (keyboard, dialogs) in step and makes System follow the device live. */
 	useEffect(() => {
-		/* shortcut: the RN types omit null, but null is how the OS default is restored, drop the cast when the types allow it */
-		Appearance.setColorScheme(mode === "system" ? (null as never) : mode);
+		Appearance.setColorScheme(mode === "system" ? "unspecified" : mode);
 	}, [mode]);
 
 	const scheme = resolveScheme(mode, device);
