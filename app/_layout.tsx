@@ -1,8 +1,16 @@
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
-import { SessionProvider, useSession } from "../lib/session";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect, useState } from "react";
+import { useSession } from "../stores/session";
+import { useSettingsHydrated } from "../stores/settings";
+import { fontAssets, ThemeProvider } from "../theme";
+
+/* @info - Keep the native splash up until fonts, saved settings and the stored session are ready, so there is no flash of the wrong theme. */
+SplashScreen.preventAutoHideAsync();
 
 function Routes() {
-	const { signedIn } = useSession();
+	const signedIn = useSession((s) => s.status === "signed-in");
 	return (
 		<Stack screenOptions={{ headerShown: false }}>
 			<Stack.Protected guard={!signedIn}>
@@ -16,9 +24,26 @@ function Routes() {
 }
 
 export default function RootLayout() {
+	const [fontsLoaded, fontError] = useFonts(fontAssets);
+	const settingsReady = useSettingsHydrated();
+	const [sessionReady, setSessionReady] = useState(false);
+
+	useEffect(() => {
+		const session = useSession.getState();
+		session.listenForUnauthorized();
+		session.restore().finally(() => setSessionReady(true));
+	}, []);
+
+	const ready =
+		(fontsLoaded || fontError !== null) && settingsReady && sessionReady;
+	useEffect(() => {
+		if (ready) SplashScreen.hideAsync();
+	}, [ready]);
+
+	if (!ready) return null;
 	return (
-		<SessionProvider>
+		<ThemeProvider fontsLoaded={fontsLoaded}>
 			<Routes />
-		</SessionProvider>
+		</ThemeProvider>
 	);
 }

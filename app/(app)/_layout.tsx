@@ -1,9 +1,12 @@
 import { Stack } from "expo-router";
+import { InactivityGuard } from "../../components/inactivity-guard";
 
 export default function AppLayout() {
 	return (
-		<Stack>
-			<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-		</Stack>
+		<InactivityGuard>
+			<Stack>
+				<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+			</Stack>
+		</InactivityGuard>
 	);
 }
