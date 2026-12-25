@@ -1,0 +1,64 @@
+# api-service Specification
+
+## Purpose
+
+Defines the single gateway through which the app talks to the backend, with a mock mode for development, so screens stay independent of how data is fetched and every error looks the same.
+
+## Requirements
+
+### Requirement: Single gateway
+All backend access SHALL go through one API service. Screens SHALL NOT call the network or mock data directly. The service SHALL expose typed operations grouped by area (auth, identity, account, transactions, payments, bills, chat, settings), and each feature change SHALL add its operations to it.
+
+#### Scenario: Screen needs data
+- **WHEN** a screen needs the transaction list
+- **THEN** it calls an API service operation and receives typed data or a typed error
+
+### Requirement: Mock and live modes
+The service SHALL run in mock mode or live mode, selected by configuration. Mock mode SHALL return realistic data and errors after a short delay, SHALL work offline, and SHALL be the default until a backend exists. A production build SHALL NOT be able to run in mock mode.
+
+#### Scenario: Mock mode
+- **WHEN** the mode is mock and the app asks for the account balance
+- **THEN** it receives a balance in kobo from the mock after a short delay
+
+#### Scenario: Production guard
+- **WHEN** the app is a production build and the mode is mock
+- **THEN** the app refuses to start the service and reports a configuration error
+
+### Requirement: Typed errors
+Every failure SHALL be one of: network, timeout, unauthorized, validation (with field messages), rejected (with a reason and user-facing text), unavailable (provider down), and unknown. Raw server text and stack traces SHALL NOT reach the UI.
+
+#### Scenario: Validation error
+- **WHEN** the backend rejects an account number as invalid
+- **THEN** the caller receives a validation error with a message for that field
+
+#### Scenario: Unknown failure
+- **WHEN** the server returns an unexpected response
+- **THEN** the caller receives an unknown error with a generic user-facing message
+
+### Requirement: Timeouts on money operations
+A request that moves money and times out or loses the connection SHALL be reported as pending, not failed, and the UI SHALL tell the user not to send again. The service SHALL provide a way to check the final status of that request.
+
+#### Scenario: Transfer times out
+- **WHEN** a transfer request times out
+- **THEN** the result is pending with the transaction reference and the transfer is not reported as failed
+
+### Requirement: Idempotent money requests
+Every request that moves money SHALL carry an idempotency key generated once per user attempt. Retrying the same attempt SHALL reuse the key. A new attempt SHALL use a new key.
+
+#### Scenario: Retry after a network drop
+- **WHEN** a transfer request fails with a network error and the user taps Retry
+- **THEN** the retry uses the same idempotency key as the first request
+
+### Requirement: Authentication handling
+The service SHALL attach the session token to requests, SHALL NOT log tokens, PINs, OTPs or BVNs, and SHALL report an unauthorized response to the session state so the session ends.
+
+#### Scenario: Token attached
+- **WHEN** a signed-in request is sent
+- **THEN** it carries the session token and no sensitive value appears in logs
+
+### Requirement: No third-party secrets in the app
+The app SHALL contain no keys for Paga, Monnify, the SMS provider or the AI model. Public configuration values SHALL be the only values read from build-time environment variables.
+
+#### Scenario: Provider call
+- **WHEN** the app needs a bank transfer
+- **THEN** it calls the Spark backend, never the provider
