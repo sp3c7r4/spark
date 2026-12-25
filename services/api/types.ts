@@ -5,6 +5,9 @@ export type Profile = {
 	lastName: string;
 	phone: string;
 	accountState: AccountState;
+	/** What Spark calls the user. Chosen in Edit profile. */
+	nickname?: string;
+	email?: string;
 };
 
 /* @info - All money is whole kobo. */
@@ -168,6 +171,38 @@ export type BillResult = {
 };
 export type Customer = { name: string; area: string };
 
+/* @info - Sending to another bank. The service looks up the account name again when it pays, so a name sent by the app is never trusted. */
+export type Recipient = { name: string; bank: string; number: string };
+export type TransferTarget = { bank: string; number: string };
+export type TransferQuote = {
+	amountKobo: number;
+	feeKobo: number;
+	stampKobo: number;
+	totalKobo: number;
+	/** What is left of today's limit before this transfer. */
+	remainingTodayKobo: number;
+};
+export type SendTransferRequest = TransferTarget & {
+	amountKobo: number;
+	note?: string;
+	idempotencyKey: string;
+	pin: string;
+};
+export type TransferResult = {
+	status: "successful" | "pending";
+	transactionId: string;
+	reference: string;
+};
+
+/* @info - The daily limit and what is used of it today, in whole kobo. */
+export type LimitInfo = {
+	dailyKobo: number;
+	usedTodayKobo: number;
+	/** What the service says is still free today. Screens show this, they do not subtract. */
+	remainingTodayKobo: number;
+	optionsKobo: number[];
+};
+
 export interface ApiClient {
 	auth: {
 		/** `phone` is E.164, for example `+2348035550142`. */
@@ -188,8 +223,31 @@ export interface ApiClient {
 		getDetails(): Promise<AccountDetails>;
 		/** Newest first. */
 		getActivity(options?: { limit?: number }): Promise<ActivityItem[]>;
+		/** Each takes the PIN, counts wrong ones like a payment and returns the new profile. */
+		freeze(request: { pin: string }): Promise<Profile>;
+		unfreeze(request: { pin: string }): Promise<Profile>;
+		updateProfile(request: {
+			nickname: string;
+			email: string;
+		}): Promise<Profile>;
 		/** Fails with the rejected kind for an id it does not know. */
 		getTransaction(id: string): Promise<TransactionDetail>;
+	};
+	transfers: {
+		banks(): Promise<string[]>;
+		/** Up to four, newest first. */
+		recipients(): Promise<Recipient[]>;
+		/** Fails with the rejected kind when the account is not known. */
+		lookupAccount(target: TransferTarget): Promise<{ name: string }>;
+		quote(
+			request: TransferTarget & { amountKobo: number },
+		): Promise<TransferQuote>;
+		/** Charges once per idempotency key. A timeout may still have charged. */
+		send(request: SendTransferRequest): Promise<TransferResult>;
+	};
+	limits: {
+		get(): Promise<LimitInfo>;
+		set(request: { dailyKobo: number; pin: string }): Promise<LimitInfo>;
 	};
 	bills: {
 		catalog(): Promise<BillsCatalog>;

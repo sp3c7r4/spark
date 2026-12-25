@@ -42,6 +42,8 @@ export function createApi({ mode, isDev, mock, adapter }: Options): ApiClient {
 	return {
 		auth: guard(base.auth),
 		account: guard(base.account),
+		transfers: guard(base.transfers),
+		limits: guard(base.limits),
 		bills: guard(base.bills),
 		notifications: guard(base.notifications),
 		payments: guard(base.payments),

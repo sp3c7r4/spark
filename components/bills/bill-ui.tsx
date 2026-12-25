@@ -175,12 +175,17 @@ export function Field({
 	onChangeText,
 	placeholder,
 	big,
+	numeric = true,
+	maxLength,
 }: {
 	label: string;
 	value: string;
 	onChangeText: (text: string) => void;
 	placeholder: string;
 	big?: boolean;
+	/** A number pad. Turn off for words, such as a description. */
+	numeric?: boolean;
+	maxLength?: number;
 }) {
 	const { colors, font } = useTheme();
 	return (
@@ -190,8 +195,9 @@ export function Field({
 			</Text>
 			<TextInput
 				accessibilityLabel={label}
-				keyboardType="number-pad"
-				inputMode="numeric"
+				keyboardType={numeric ? "number-pad" : "default"}
+				inputMode={numeric ? "numeric" : "text"}
+				maxLength={maxLength}
 				value={value}
 				onChangeText={onChangeText}
 				placeholder={placeholder}

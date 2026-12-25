@@ -103,6 +103,34 @@ describe("useBillFlow", () => {
 		);
 	});
 
+	it("keeps the same key after a timeout, so trying again cannot charge twice", async () => {
+		const pay = jest.spyOn(mockClient.api.bills, "pay");
+		const { result } = await renderHook(() => useBillFlow());
+		await act(async () => {
+			await result.current.start(request);
+		});
+		mockClient.controls.timeoutNext = true;
+		await act(async () => {
+			await result.current.submitPin("4829");
+		});
+		expect(result.current.step).toBe("pending");
+		await act(async () => {
+			await result.current.start(request);
+		});
+		await act(async () => {
+			await result.current.submitPin("4829");
+		});
+		const keys = pay.mock.calls.map(
+			(c) => (c[0] as PayBillRequest).idempotencyKey,
+		);
+		expect(keys).toHaveLength(2);
+		expect(keys[0]).toBe(keys[1]);
+		expect(result.current.step).toBe("done");
+		expect((await mockClient.api.account.getBalance()).availableKobo).toBe(
+			24835075 - 100000,
+		);
+	});
+
 	it("does nothing when a PIN arrives before there is a request", async () => {
 		const pay = jest.spyOn(mockClient.api.bills, "pay");
 		const { result } = await renderHook(() => useBillFlow());

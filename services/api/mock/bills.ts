@@ -105,6 +105,8 @@ type Deps = {
 	activity: TransactionDetail[];
 	/** Checks the PIN, counts wrong ones and locks. Throws an ApiError. */
 	verifyPin: (pin: string) => void;
+	/** Refuses when the account is frozen or the total is over what is left today. */
+	guardSpend: (totalKobo: number) => void;
 	me: () => PersonRow;
 };
 
@@ -175,6 +177,7 @@ export function createBillsMock(d: Deps) {
 				fields: { number: "Check the number and try again." },
 			});
 		}
+		d.guardSpend(amountKobo);
 		return { amountKobo, feeKobo: 0, totalKobo: amountKobo };
 	}
 
@@ -330,9 +333,13 @@ export function createBillsMock(d: Deps) {
 					"That payment was already used. Please start again.",
 				);
 			}
+			// A result that is already known is replayed after the PIN check, with no new charge.
+			if (seen) {
+				d.verifyPin(pin);
+				return { ...seen.result };
+			}
 			const q = quote(req);
 			d.verifyPin(pin);
-			if (seen) return { ...seen.result };
 			if (q.totalKobo > d.getBalance()) {
 				throw new ApiError("rejected", "That’s more than your balance.");
 			}

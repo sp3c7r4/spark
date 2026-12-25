@@ -16,19 +16,44 @@ export type Step = "form" | "review" | "pin" | "done" | "pending";
 const asError = (e: unknown) =>
 	e instanceof ApiError ? e : new ApiError("unknown");
 
-/* @info - One bill payment from Continue to the result. The service decides the quote and the charge. The PIN is passed straight through and never kept here. One idempotency key belongs to one request: pressing Continue again with the same request reuses it, a changed request gets a new one. */
+/** What a payment flow needs from the service: a quote, and a payment that takes the key and the PIN. */
+export type PaymentAdapter<
+	Req,
+	Q extends { totalKobo: number },
+	Res extends { status: "successful" | "pending"; transactionId: string },
+> = {
+	quote: (req: Req) => Promise<Q>;
+	pay: (req: Req, idempotencyKey: string, pin: string) => Promise<Res>;
+};
+
+const billAdapter: PaymentAdapter<BillRequest, BillQuote, BillResult> = {
+	quote: (req) => getApi().bills.quote(req),
+	pay: (req, idempotencyKey, pin) =>
+		getApi().bills.pay({ ...req, idempotencyKey, pin }),
+};
+
+/** Bill payments: Airtime, Data and Electricity. */
 export function useBillFlow() {
+	return usePaymentFlow(billAdapter);
+}
+
+/* @info - One payment from Continue to the result. The service decides the quote and the charge. The PIN is passed straight through and never kept here. One idempotency key belongs to one request: pressing Continue again with the same request reuses it, a changed request gets a new one. */
+export function usePaymentFlow<
+	Req,
+	Q extends { totalKobo: number },
+	Res extends { status: "successful" | "pending"; transactionId: string },
+>(adapter: PaymentAdapter<Req, Q, Res>) {
 	const router = useRouter();
 	const [step, setStep] = useState<Step>("form");
-	const [quote, setQuote] = useState<BillQuote | null>(null);
+	const [quote, setQuote] = useState<Q | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [formError, setFormError] = useState<string | null>(null);
 	const [reviewError, setReviewError] = useState<string | null>(null);
 	const [pinMessage, setPinMessage] = useState<string | null>(null);
 	const [locked, setLocked] = useState(false);
-	const [result, setResult] = useState<BillResult | null>(null);
+	const [result, setResult] = useState<Res | null>(null);
 	const [padKey, setPadKey] = useState(0);
-	const request = useRef<BillRequest | null>(null);
+	const request = useRef<Req | null>(null);
 	const key = useRef<{ sig: string; value: string } | null>(null);
 	const inFlight = useRef(false);
 	const alive = useRef(true);
@@ -44,29 +69,32 @@ export function useBillFlow() {
 	const clearPad = useCallback(() => setPadKey((k) => k + 1), []);
 
 	/** Asks for the quote, then opens Review. */
-	const start = useCallback(async (req: BillRequest) => {
-		if (inFlight.current) return;
-		inFlight.current = true;
-		setBusy(true);
-		setFormError(null);
-		try {
-			const q = await getApi().bills.quote(req);
-			if (!alive.current) return;
-			const sig = JSON.stringify(req);
-			if (key.current?.sig !== sig) {
-				key.current = { sig, value: newIdempotencyKey() };
+	const start = useCallback(
+		async (req: Req) => {
+			if (inFlight.current) return;
+			inFlight.current = true;
+			setBusy(true);
+			setFormError(null);
+			try {
+				const q = await adapter.quote(req);
+				if (!alive.current) return;
+				const sig = JSON.stringify(req);
+				if (key.current?.sig !== sig) {
+					key.current = { sig, value: newIdempotencyKey() };
+				}
+				request.current = req;
+				setQuote(q);
+				setReviewError(null);
+				setStep("review");
+			} catch (e) {
+				if (alive.current) setFormError(asError(e).userMessage);
+			} finally {
+				inFlight.current = false;
+				if (alive.current) setBusy(false);
 			}
-			request.current = req;
-			setQuote(q);
-			setReviewError(null);
-			setStep("review");
-		} catch (e) {
-			if (alive.current) setFormError(asError(e).userMessage);
-		} finally {
-			inFlight.current = false;
-			if (alive.current) setBusy(false);
-		}
-	}, []);
+		},
+		[adapter],
+	);
 
 	const approve = useCallback(() => {
 		setPinMessage(null);
@@ -96,7 +124,7 @@ export function useBillFlow() {
 			setBusy(true);
 			setPinMessage(null);
 			try {
-				const r = await getApi().bills.pay({ ...req, idempotencyKey, pin });
+				const r = await adapter.pay(req, idempotencyKey, pin);
 				if (!alive.current) return;
 				if (r.status === "pending") {
 					router.replace(`/transaction/${encodeURIComponent(r.transactionId)}`);
@@ -132,7 +160,7 @@ export function useBillFlow() {
 				if (alive.current) setBusy(false);
 			}
 		},
-		[router, clearPad],
+		[router, clearPad, adapter],
 	);
 
 	/** Android Back: one step back, and off a result it leaves for Home. */

@@ -35,6 +35,11 @@ export function nairaDigitsToKobo(digits: string): number {
 	return digits === "" ? 0 : Number(digits) * 100;
 }
 
+/** Whole kobo as the naira digits the amount field holds. */
+export function koboToNairaDigits(kobo: number): string {
+	return String(kobo / 100);
+}
+
 export type AmountHint = "ok" | "min" | "balance";
 
 /* @info - Only a hint for the form. The payment call is the one that decides. */

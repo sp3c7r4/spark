@@ -1,4 +1,5 @@
 import { formatAccountNumber } from "../../../lib/account";
+import { formatKobo } from "../../../lib/money";
 import { isWeakPin } from "../../../lib/pin";
 import { ApiError } from "../errors";
 import type {
@@ -11,6 +12,7 @@ import type {
 } from "../types";
 import { createBillsMock, PAY_LOCK_KEY } from "./bills";
 import { seedActivity, seedNotifications } from "./seed";
+import { createTransfersMock } from "./transfers";
 
 export type MockOptions = { delayMs?: number };
 
@@ -48,7 +50,15 @@ const baseProfile: Profile = {
 	lastName: "Sarafa",
 	phone: "08035550142",
 	accountState: "active",
+	nickname: "Satar",
+	email: "satar@example.com",
 };
+
+/** Whole kobo. */
+const MAX_DAILY_LIMIT_KOBO = 5_000_000 * 100;
+const LIMIT_OPTIONS_KOBO = [50_000, 100_000, 200_000, 500_000].map(
+	(n) => n * 100,
+);
 
 export function createMockApi(options: MockOptions = {}) {
 	let profile: Profile = { ...baseProfile };
@@ -123,6 +133,58 @@ export function createMockApi(options: MockOptions = {}) {
 	const expired = () =>
 		new ApiError("rejected", "Your sign-up has expired. Please start again.");
 
+	let dailyLimit = 200_000 * 100;
+	const startOfToday = () => {
+		const n = new Date();
+		return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+	};
+	/* @info - What was spent today is worked out from Activity, so transfers, bills and the limit screen all agree. A payment that failed spent nothing. */
+	const usedToday = () =>
+		activity
+			.filter(
+				(i) =>
+					i.amountKobo < 0 &&
+					i.status !== "failed" &&
+					Date.parse(i.createdAt) >= startOfToday(),
+			)
+			.reduce((sum, i) => sum - i.amountKobo, 0);
+	const remainingToday = () => Math.max(0, dailyLimit - usedToday());
+	/* @info - The one place that says no to a payment: a frozen account, or a total over what is left of the daily limit. */
+	const guardSpend = (totalKobo: number) => {
+		if (profile.accountState === "frozen") {
+			throw new ApiError(
+				"rejected",
+				"Your account is frozen. Unfreeze it in Settings to send money.",
+			);
+		}
+		if (totalKobo > remainingToday()) {
+			throw new ApiError(
+				"rejected",
+				`That’s over your limit. You have ${formatKobo(remainingToday(), true)} left today.`,
+			);
+		}
+	};
+	const me = () => ({
+		label: "From",
+		value: `${profile.firstName} ${profile.lastName}`,
+		sub: `Spark, ${formatAccountNumber(details.accountNumber)}`,
+	});
+	const verifyPin = (pin: string) => {
+		const already = locked(PAY_LOCK_KEY);
+		if (already) throw already;
+		if (pin !== (userPin ?? DEV_PIN)) {
+			wrongPayPins += 1;
+			if (wrongPayPins >= MAX_WRONG_PINS) {
+				wrongPayPins = 0;
+				throw lock(PAY_LOCK_KEY);
+			}
+			throw new ApiError("validation", undefined, {
+				triesLeft: MAX_WRONG_PINS - wrongPayPins,
+			});
+		}
+		wrongPayPins = 0;
+	};
+
 	const billsMock = createBillsMock({
 		enter,
 		controls,
@@ -131,26 +193,23 @@ export function createMockApi(options: MockOptions = {}) {
 			balance = kobo;
 		},
 		activity,
-		me: () => ({
-			label: "From",
-			value: `${profile.firstName} ${profile.lastName}`,
-			sub: `Spark, ${formatAccountNumber(details.accountNumber)}`,
-		}),
-		verifyPin: (pin) => {
-			const already = locked(PAY_LOCK_KEY);
-			if (already) throw already;
-			if (pin !== (userPin ?? DEV_PIN)) {
-				wrongPayPins += 1;
-				if (wrongPayPins >= MAX_WRONG_PINS) {
-					wrongPayPins = 0;
-					throw lock(PAY_LOCK_KEY);
-				}
-				throw new ApiError("validation", undefined, {
-					triesLeft: MAX_WRONG_PINS - wrongPayPins,
-				});
-			}
-			wrongPayPins = 0;
+		guardSpend,
+		me,
+		verifyPin,
+	});
+
+	const transfersMock = createTransfersMock({
+		enter,
+		controls,
+		getBalance: () => balance,
+		setBalance: (kobo) => {
+			balance = kobo;
 		},
+		activity,
+		verifyPin,
+		guardSpend,
+		remainingToday,
+		me,
 	});
 
 	const api: ApiClient = {
@@ -283,6 +342,35 @@ export function createMockApi(options: MockOptions = {}) {
 				const count = Math.max(0, Math.floor(limit ?? activity.length));
 				return activity.slice(0, count).map(toItem);
 			},
+			async freeze({ pin }) {
+				await enter();
+				verifyPin(pin);
+				profile = { ...profile, accountState: "frozen" };
+				return { ...profile };
+			},
+			async unfreeze({ pin }) {
+				await enter();
+				verifyPin(pin);
+				profile = { ...profile, accountState: "active" };
+				return { ...profile };
+			},
+			async updateProfile({ nickname, email }) {
+				await enter();
+				const nick = nickname.trim();
+				const mail = email.trim();
+				const fields: Record<string, string> = {};
+				if (!nick || nick.length > 30) {
+					fields.nickname = "Enter a name up to 30 letters.";
+				}
+				if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) || mail.length > 120) {
+					fields.email = "Enter a valid email.";
+				}
+				if (Object.keys(fields).length) {
+					throw new ApiError("validation", undefined, { fields });
+				}
+				profile = { ...profile, nickname: nick, email: mail };
+				return { ...profile };
+			},
 			async getTransaction(id) {
 				await enter();
 				const found = activity.find((item) => item.id === id);
@@ -290,6 +378,38 @@ export function createMockApi(options: MockOptions = {}) {
 					throw new ApiError("rejected", "We could not find that transaction.");
 				}
 				return JSON.parse(JSON.stringify(found)) as TransactionDetail;
+			},
+		},
+		transfers: transfersMock,
+		limits: {
+			async get() {
+				await enter();
+				return {
+					dailyKobo: dailyLimit,
+					usedTodayKobo: usedToday(),
+					remainingTodayKobo: remainingToday(),
+					optionsKobo: [...LIMIT_OPTIONS_KOBO],
+				};
+			},
+			async set({ dailyKobo, pin }) {
+				await enter();
+				if (
+					!Number.isSafeInteger(dailyKobo) ||
+					dailyKobo <= 0 ||
+					dailyKobo > MAX_DAILY_LIMIT_KOBO
+				) {
+					throw new ApiError("validation", undefined, {
+						fields: { limit: "Choose a limit up to ₦5,000,000." },
+					});
+				}
+				verifyPin(pin);
+				dailyLimit = dailyKobo;
+				return {
+					dailyKobo: dailyLimit,
+					usedTodayKobo: usedToday(),
+					remainingTodayKobo: remainingToday(),
+					optionsKobo: [...LIMIT_OPTIONS_KOBO],
+				};
 			},
 		},
 		bills: billsMock,

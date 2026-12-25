@@ -227,6 +227,7 @@ describe("bills pay", () => {
 
 	it("refuses more than the balance and charges nothing", async () => {
 		const c = fresh();
+		await c.api.limits.set({ dailyKobo: 500_000_000, pin: PIN });
 		const before = await balance(c);
 		await expect(
 			c.api.bills.pay(airtime({ amountKobo: before + 100 })),

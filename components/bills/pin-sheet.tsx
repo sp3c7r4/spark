@@ -10,6 +10,8 @@ type Props = {
 	visible: boolean;
 	total: string;
 	what: string;
+	/** Replaces the default "total for what" line. */
+	subtitle?: string;
 	message: string | null;
 	locked: boolean;
 	busy: boolean;
@@ -23,6 +25,7 @@ export function PinSheet({
 	visible,
 	total,
 	what,
+	subtitle,
 	message,
 	locked,
 	busy,
@@ -38,7 +41,7 @@ export function PinSheet({
 				Enter your PIN
 			</Text>
 			<Text size={14} color="textMuted" align="center" style={styles.sub}>
-				{`${total} for ${what}`}
+				{subtitle ?? `${total} for ${what}`}
 			</Text>
 			<View style={styles.dots}>
 				<PinDots count={digits} tone="subtle" center />
