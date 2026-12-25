@@ -7,13 +7,13 @@ import type { ActivityItem } from "../../services/api/types";
 import { unreadCount, useNotifications } from "../../stores/notifications";
 import { useSession } from "../../stores/session";
 import { useTheme } from "../../theme";
+import { ActivityRow } from "../activity/activity-row";
 import { Icon } from "../ui/icon";
 import type { IconName } from "../ui/icons";
 import { Screen } from "../ui/screen";
 import { Skeleton } from "../ui/skeleton";
 import { ErrorView } from "../ui/state-views";
 import { Text } from "../ui/text";
-import { ActivityRow } from "./activity-row";
 import { BalanceCard } from "./balance-card";
 
 type Data = {
@@ -206,7 +206,11 @@ export function HomeScreen() {
 												key={item.id}
 												item={item}
 												hidden={hidden}
-												onPress={() => router.push(`/transaction/${item.id}`)}
+												onPress={() =>
+													router.push(
+														`/transaction/${encodeURIComponent(item.id)}`,
+													)
+												}
 											/>
 										))}
 									</View>

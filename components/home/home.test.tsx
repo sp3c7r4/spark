@@ -93,7 +93,7 @@ describe("Home balance", () => {
 		await ready();
 		expect(screen.getByText("₦248,350.75")).toBeTruthy();
 		await fireEvent.press(screen.getByRole("button", { name: "Hide balance" }));
-		expect(screen.getByText("₦••••••")).toBeTruthy();
+		expect(screen.getByLabelText("Balance hidden")).toBeTruthy();
 		expect(screen.queryByLabelText("248,350.75 naira")).toBeNull();
 		expect(screen.queryByText("₦248,350.75")).toBeNull();
 		expect(screen.getAllByText("••••").length).toBeGreaterThan(0);
@@ -172,7 +172,7 @@ describe("Home quick actions and activity", () => {
 		expect(screen.getByText("Pending")).toBeTruthy();
 	});
 
-	it("marks a failed item and shows no running balance for it", async () => {
+	it("marks a failed item and still shows the balance the API returned", async () => {
 		mockClient.api.account.getActivity = async () => [
 			{
 				id: "tx-9",
@@ -187,7 +187,7 @@ describe("Home quick actions and activity", () => {
 		await ready();
 		expect(screen.getByText("Failed")).toBeTruthy();
 		expect(screen.getByText("-₦7,000")).toBeTruthy();
-		expect(screen.queryByText("₦248,350.75")).toBeNull();
+		expect(screen.getAllByText("₦248,350.75").length).toBeGreaterThan(0);
 	});
 
 	it("opens a transaction and View all", async () => {

@@ -1,6 +1,12 @@
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useRef, useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import {
+	Image,
+	Pressable,
+	StyleSheet,
+	useWindowDimensions,
+	View,
+} from "react-native";
 import { splitKobo } from "../../lib/money";
 import { Icon } from "../ui/icon";
 import { Text } from "../ui/text";
@@ -11,6 +17,8 @@ const CARD = {
 	onInk: "#FFFFFF",
 	soft: "rgba(255,255,255,0.62)",
 };
+
+const ART = { width: 1782, height: 883 };
 
 type Props = {
 	availableKobo: number;
@@ -26,6 +34,10 @@ export function BalanceCard({
 	onToggle,
 }: Props) {
 	const [copied, setCopied] = useState(false);
+	/* @info - Height comes from the screen width and the artwork's own proportions (1782 by 883). The screen has 20 points of padding on each side. aspectRatio alone did not size the card inside the scroll view. */
+	const { width: screen } = useWindowDimensions();
+	const width = screen - 40;
+	const height = Math.round((width * ART.height) / ART.width);
 	const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	useEffect(
 		() => () => {
@@ -48,13 +60,13 @@ export function BalanceCard({
 
 	const { whole, fraction } = splitKobo(availableKobo);
 	return (
-		<View accessibilityLabel="Balance" style={styles.card}>
+		<View accessibilityLabel="Balance" style={[styles.card, { height }]}>
 			<Image
 				accessibilityElementsHidden
 				importantForAccessibility="no"
-				source={require("../../assets/images/balance-card.webp")}
+				source={require("../../assets/images/balance-card.png")}
 				resizeMode="stretch"
-				style={StyleSheet.absoluteFill}
+				style={[styles.art, { width, height }]}
 			/>
 			<View style={styles.top}>
 				<Text size={14} weight={500} style={{ color: CARD.onInk }}>
@@ -73,33 +85,25 @@ export function BalanceCard({
 					/>
 				</Pressable>
 			</View>
-			<View style={styles.amount}>
-				{hidden ? (
-					<Text size={34} weight={800} style={{ color: CARD.onInk }}>
-						<Text size={28} weight={700} style={{ color: CARD.soft }}>
-							₦
-						</Text>
-						••••••
+			{/* @info - One line of text with nested sizes, so the naira sign, the whole number and the pence share a baseline. */}
+			<Text
+				accessibilityLabel={
+					hidden ? "Balance hidden" : `${whole}${fraction} naira`
+				}
+				size={34}
+				weight={800}
+				style={[styles.amount, { color: CARD.onInk }]}
+			>
+				<Text size={28} weight={700} style={{ color: CARD.soft }}>
+					{"₦\u2005"}
+				</Text>
+				{hidden ? "••••••" : whole}
+				{hidden ? null : (
+					<Text size={26} weight={500} style={{ color: CARD.soft }}>
+						{fraction}
 					</Text>
-				) : (
-					<>
-						<Text size={28} weight={700} style={{ color: CARD.soft }}>
-							₦
-						</Text>
-						<Text
-							accessibilityLabel={`${whole}${fraction} naira`}
-							size={34}
-							weight={800}
-							style={{ color: CARD.onInk }}
-						>
-							{whole}
-							<Text size={26} weight={500} style={{ color: CARD.soft }}>
-								{fraction}
-							</Text>
-						</Text>
-					</>
 				)}
-			</View>
+			</Text>
 			<View style={styles.bottom}>
 				<View>
 					<Text size={12} weight={500} style={{ color: CARD.onInk }}>
@@ -138,10 +142,10 @@ export function BalanceCard({
 }
 
 const styles = StyleSheet.create({
+	/* @info - The artwork has its own rounded corners (transparent outside them), so the card is not clipped. Its shape sets the height. */
+	art: { position: "absolute", top: 0, left: 0 },
 	card: {
-		height: 174,
-		borderRadius: 32,
-		overflow: "hidden",
+		alignSelf: "stretch",
 		paddingTop: 13,
 		paddingBottom: 21,
 		paddingLeft: 22,
@@ -157,13 +161,7 @@ const styles = StyleSheet.create({
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	amount: {
-		flexDirection: "row",
-		alignItems: "center",
-		gap: 6,
-		height: 40,
-		marginTop: 2,
-	},
+	amount: { height: 40, lineHeight: 40, marginTop: 2 },
 	bottom: {
 		marginTop: "auto",
 		flexDirection: "row",

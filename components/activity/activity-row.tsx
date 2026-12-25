@@ -8,7 +8,7 @@ import { Icon } from "../ui/icon";
 import { Text } from "../ui/text";
 
 /* @info - The sentence the board shows, with the name in medium weight. */
-function sentence(item: ActivityItem) {
+export function sentence(item: ActivityItem) {
 	switch (item.kind) {
 		case "received":
 			return { before: "", name: item.name, after: " sent you" };
@@ -21,7 +21,7 @@ function sentence(item: ActivityItem) {
 	}
 }
 
-function badgeFor(item: ActivityItem): Badge | undefined {
+export function badgeFor(item: ActivityItem): Badge | undefined {
 	if (item.status === "failed") return "failed";
 	if (item.kind === "received") return "in";
 	return item.kind === "sent" ? "out" : undefined;
@@ -29,10 +29,24 @@ function badgeFor(item: ActivityItem): Badge | undefined {
 
 type Props = { item: ActivityItem; hidden: boolean; onPress: () => void };
 
+/* @info - The round mark shared by the list rows and the detail header: initials for a person, an icon for a service, and the in, out or failed badge. */
+export function ActivityMark({ item }: { item: ActivityItem }) {
+	const person = item.kind === "received" || item.kind === "sent";
+	return (
+		<Avatar
+			initials={person ? initials(item.name) : undefined}
+			badge={badgeFor(item)}
+		>
+			{person ? null : (
+				<Icon name={item.kind === "electricity" ? "bolt" : "phone"} size={20} />
+			)}
+		</Avatar>
+	);
+}
+
 export function ActivityRow({ item, hidden, onPress }: Props) {
 	const { colors } = useTheme();
 	const s = sentence(item);
-	const person = item.kind === "received" || item.kind === "sent";
 	const label = `${s.before}${s.name}${s.after}`;
 	return (
 		<Pressable
@@ -45,17 +59,7 @@ export function ActivityRow({ item, hidden, onPress }: Props) {
 			onPress={onPress}
 			style={styles.row}
 		>
-			<Avatar
-				initials={person ? initials(item.name) : undefined}
-				badge={badgeFor(item)}
-			>
-				{person ? null : (
-					<Icon
-						name={item.kind === "electricity" ? "bolt" : "phone"}
-						size={20}
-					/>
-				)}
-			</Avatar>
+			<ActivityMark item={item} />
 			<View style={styles.middle}>
 				<Text size={14} numberOfLines={1}>
 					{s.before}
@@ -110,11 +114,9 @@ export function ActivityRow({ item, hidden, onPress }: Props) {
 					<Text size={14} weight={500}>
 						{formatSignedKobo(item.amountKobo, true)}
 					</Text>
-					{item.status === "failed" ? null : (
-						<Text size={12} color="textMuted">
-							{formatKobo(item.balanceAfterKobo, true)}
-						</Text>
-					)}
+					<Text size={12} color="textMuted">
+						{formatKobo(item.balanceAfterKobo, true)}
+					</Text>
 				</View>
 			)}
 		</Pressable>

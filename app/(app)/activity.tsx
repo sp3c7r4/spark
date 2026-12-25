@@ -1,5 +1,5 @@
-import { Placeholder } from "../../components/placeholder";
+import { ActivityScreen } from "../../components/activity/activity-screen";
 
-export default function Screen() {
-	return <Placeholder title="All activity" note="Filter money in or out" />;
+export default function Activity() {
+	return <ActivityScreen />;
 }
