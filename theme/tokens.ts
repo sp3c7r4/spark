@@ -18,6 +18,10 @@ export type Colors = {
 	danger: string;
 	success: string;
 	info: string;
+	/** Fill of the floating tab bar. */
+	bar: string;
+	/** Icons on the tab bar that are not selected. */
+	barIcon: string;
 };
 
 const shared = {
@@ -26,6 +30,7 @@ const shared = {
 	danger: "#D92D3A",
 	success: "#118A4E",
 	info: "#3B82F6",
+	barIcon: "#B9B9B6",
 };
 
 export const colors: Record<Scheme, Colors> = {
@@ -38,6 +43,7 @@ export const colors: Record<Scheme, Colors> = {
 		text: "#0B0B0C",
 		textMuted: "#63635F",
 		hairline: "#B9B9B6",
+		bar: "#0B0B0C",
 		...shared,
 	},
 	dark: {
@@ -49,6 +55,7 @@ export const colors: Record<Scheme, Colors> = {
 		text: "#F6F6F3",
 		textMuted: "#A3A3A0",
 		hairline: "#252528",
+		bar: "#242427",
 		...shared,
 	},
 };
