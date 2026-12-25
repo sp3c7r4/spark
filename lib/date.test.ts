@@ -1,4 +1,11 @@
-import { clock, dayLabel, greeting, groupByDay, initials } from "./date";
+import {
+	clock,
+	dateTime,
+	dayLabel,
+	greeting,
+	groupByDay,
+	initials,
+} from "./date";
 
 const at = (y: number, m: number, d: number, h = 12, min = 0) =>
 	new Date(y, m - 1, d, h, min);
@@ -62,5 +69,16 @@ describe("initials", () => {
 		expect(initials("Chidi")).toBe("C");
 		expect(initials("  ada  lovelace  king ")).toBe("AL");
 		expect(initials("")).toBe("");
+	});
+});
+
+describe("dateTime", () => {
+	it("spells the date and the time", () => {
+		expect(dateTime(at(2026, 12, 25, 17, 42).toISOString())).toBe(
+			"25 Dec 2026, 5:42 PM",
+		);
+		expect(dateTime(at(2026, 1, 3, 0, 5).toISOString())).toBe(
+			"3 Jan 2026, 12:05 AM",
+		);
 	});
 });

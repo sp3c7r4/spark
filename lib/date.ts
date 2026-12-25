@@ -75,3 +75,10 @@ export function initials(name: string): string {
 		.map((w) => w[0]?.toUpperCase() ?? "")
 		.join("");
 }
+
+/** "25 Dec 2026, 5:42 PM". */
+export function dateTime(iso: string): string {
+	const date = new Date(iso);
+	const month = MONTHS[date.getMonth()]?.slice(0, 3);
+	return `${date.getDate()} ${month} ${date.getFullYear()}, ${clock(iso)}`;
+}

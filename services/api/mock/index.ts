@@ -2,9 +2,11 @@ import { isWeakPin } from "../../../lib/pin";
 import { ApiError } from "../errors";
 import type {
 	AccountDetails,
+	ActivityItem,
 	ApiClient,
 	PaymentStatus,
 	Profile,
+	TransactionDetail,
 } from "../types";
 import { seedActivity, seedNotifications } from "./seed";
 
@@ -50,6 +52,14 @@ export function createMockApi(options: MockOptions = {}) {
 	let balance = 24835075;
 	const activity = seedActivity(new Date(), balance);
 	const notes = seedNotifications(new Date());
+	/* @info - The list holds the plain item without the detail rows. */
+	const toItem = ({
+		bankName: _b,
+		people: _p,
+		money: _m,
+		ids: _i,
+		...item
+	}: TransactionDetail): ActivityItem => ({ ...item });
 	const payments = new Map<string, PaymentStatus>();
 	const controls: MockControls = {
 		failNext: null,
@@ -231,7 +241,15 @@ export function createMockApi(options: MockOptions = {}) {
 			async getActivity({ limit } = {}) {
 				await enter();
 				const count = Math.max(0, Math.floor(limit ?? activity.length));
-				return activity.slice(0, count).map((item) => ({ ...item }));
+				return activity.slice(0, count).map(toItem);
+			},
+			async getTransaction(id) {
+				await enter();
+				const found = activity.find((item) => item.id === id);
+				if (!found) {
+					throw new ApiError("rejected", "We could not find that transaction.");
+				}
+				return JSON.parse(JSON.stringify(found)) as TransactionDetail;
 			},
 		},
 		notifications: {

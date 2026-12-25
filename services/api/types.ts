@@ -68,6 +68,24 @@ export type ActivityItem = {
 	createdAt: string;
 };
 
+/* @info - Rows come labelled from the service, because fees, stamp duty and totals are never worked out in the app. A money row holds whole kobo or a short text value such as "Free" or "44.4 kWh". */
+export type PersonRow = { label: string; value: string; sub?: string };
+export type MoneyRow = { label: string; kobo?: number; text?: string };
+export type IdRow = {
+	label: string;
+	value: string;
+	/** What Copy puts on the clipboard, when it differs from what is shown. */
+	copyValue?: string;
+};
+
+export type TransactionDetail = ActivityItem & {
+	/** For the pending and failed messages, such as "GTBank". */
+	bankName?: string;
+	people: PersonRow[];
+	money: MoneyRow[];
+	ids: IdRow[];
+};
+
 export type NotificationKind =
 	"received" | "sent" | "failed" | "security" | "token" | "limit" | "welcome";
 
@@ -108,6 +126,8 @@ export interface ApiClient {
 		getDetails(): Promise<AccountDetails>;
 		/** Newest first. */
 		getActivity(options?: { limit?: number }): Promise<ActivityItem[]>;
+		/** Fails with the rejected kind for an id it does not know. */
+		getTransaction(id: string): Promise<TransactionDetail>;
 	};
 	notifications: {
 		/** Newest first. */
