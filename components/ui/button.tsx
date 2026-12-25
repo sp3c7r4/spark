@@ -7,7 +7,7 @@ import { Text } from "./text";
 type Props = {
 	label: string;
 	onPress: () => void;
-	variant?: "primary" | "accent" | "soft" | "secondary" | "danger";
+	variant?: "primary" | "accent" | "soft" | "secondary" | "ghost" | "danger";
 	disabled?: boolean;
 	/** While loading the button shows a spinner and ignores taps, so a payment cannot be sent twice. */
 	loading?: boolean;
@@ -44,6 +44,7 @@ export function Button({
 					fg: colors.text,
 					border: colors.hairline,
 				},
+				ghost: { bg: "transparent", fg: colors.text, border: "transparent" },
 				danger: { bg: colors.danger, fg: "#FFFFFF", border: colors.danger },
 			}[variant];
 	return (

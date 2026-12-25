@@ -1,10 +1,5 @@
-import { Placeholder } from "../../components/placeholder";
+import { AirtimeScreen } from "../../components/bills/airtime-screen";
 
-export default function Screen() {
-	return (
-		<Placeholder
-			title="Airtime"
-			note="Network, number, amount, approve, result"
-		/>
-	);
+export default function Airtime() {
+	return <AirtimeScreen />;
 }

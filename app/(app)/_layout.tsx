@@ -10,6 +10,8 @@ export default function AppLayout() {
 				<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 				<Stack.Screen name="notifications" options={{ headerShown: false }} />
 				<Stack.Screen name="activity" options={{ headerShown: false }} />
+				<Stack.Screen name="airtime" options={{ headerShown: false }} />
+				<Stack.Screen name="electricity" options={{ headerShown: false }} />
 				<Stack.Screen
 					name="transaction/[id]"
 					options={{ headerShown: false }}

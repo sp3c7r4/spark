@@ -1,10 +1,5 @@
-import { Placeholder } from "../../components/placeholder";
+import { ElectricityScreen } from "../../components/bills/electricity-screen";
 
-export default function Screen() {
-	return (
-		<Placeholder
-			title="Electricity"
-			note="Provider, meter, amount, approve, receipt"
-		/>
-	);
+export default function Electricity() {
+	return <ElectricityScreen />;
 }

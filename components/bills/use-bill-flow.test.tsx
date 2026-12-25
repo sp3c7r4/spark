@@ -1,0 +1,115 @@
+import { act, renderHook } from "@testing-library/react-native";
+import { createMockApi } from "../../services/api/mock";
+import type { BillRequest, PayBillRequest } from "../../services/api/types";
+import { useBillFlow } from "./use-bill-flow";
+
+const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
+jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
+
+let mockClient = createMockApi({ delayMs: 0 });
+jest.mock("../../services/api", () => ({
+	...jest.requireActual("../../services/api"),
+	getApi: () => mockClient.api,
+}));
+
+const request: BillRequest = {
+	kind: "airtime",
+	network: "mtn",
+	phone: "08035550142",
+	amountKobo: 100000,
+};
+
+beforeEach(() => {
+	mockClient = createMockApi({ delayMs: 0 });
+});
+
+describe("useBillFlow", () => {
+	it("sends one payment even if the PIN is submitted twice in a row", async () => {
+		const real = mockClient.api.bills.pay;
+		let release: () => void = () => undefined;
+		const pay = jest.fn(
+			(r: PayBillRequest) =>
+				new Promise((resolve) => {
+					release = () => resolve(real(r));
+				}),
+		);
+		mockClient.api.bills.pay = pay as never;
+		const { result } = await renderHook(() => useBillFlow());
+		await act(async () => {
+			await result.current.start(request);
+		});
+		await act(async () => {
+			void result.current.submitPin("4829");
+			void result.current.submitPin("4829");
+		});
+		expect(pay).toHaveBeenCalledTimes(1);
+		await act(async () => {
+			release();
+			// The mock answers after a short pause of its own.
+			await new Promise((r) => setTimeout(r, 20));
+		});
+		expect(result.current.step).toBe("done");
+	});
+
+	it("asks for one quote even if Continue is pressed twice in a row", async () => {
+		const quote = jest.spyOn(mockClient.api.bills, "quote");
+		const { result } = await renderHook(() => useBillFlow());
+		await act(async () => {
+			void result.current.start(request);
+			void result.current.start(request);
+		});
+		expect(quote).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps one key for one request and makes a new one for another", async () => {
+		const pay = jest.spyOn(mockClient.api.bills, "pay");
+		const { result } = await renderHook(() => useBillFlow());
+		const keyOf = async (req: BillRequest, pin: string) => {
+			await act(async () => {
+				await result.current.start(req);
+			});
+			await act(async () => {
+				await result.current.submitPin(pin);
+			});
+			const last = pay.mock.calls[pay.mock.calls.length - 1] as unknown[];
+			return (last[0] as PayBillRequest).idempotencyKey;
+		};
+		const first = await keyOf(request, "1111");
+		const again = await keyOf(request, "1111");
+		const other = await keyOf({ ...request, amountKobo: 200000 }, "1111");
+		expect(again).toBe(first);
+		expect(other).not.toBe(first);
+	});
+
+	it("makes a new key for the next purchase once one has gone through", async () => {
+		const pay = jest.spyOn(mockClient.api.bills, "pay");
+		const { result } = await renderHook(() => useBillFlow());
+		const attempt = async () => {
+			await act(async () => {
+				await result.current.start(request);
+			});
+			await act(async () => {
+				await result.current.submitPin("4829");
+			});
+			const last = pay.mock.calls[pay.mock.calls.length - 1] as unknown[];
+			return (last[0] as PayBillRequest).idempotencyKey;
+		};
+		const first = await attempt();
+		expect(result.current.step).toBe("done");
+		const second = await attempt();
+		expect(second).not.toBe(first);
+		expect((await mockClient.api.account.getBalance()).availableKobo).toBe(
+			24835075 - 200000,
+		);
+	});
+
+	it("does nothing when a PIN arrives before there is a request", async () => {
+		const pay = jest.spyOn(mockClient.api.bills, "pay");
+		const { result } = await renderHook(() => useBillFlow());
+		await act(async () => {
+			await result.current.submitPin("4829");
+		});
+		expect(pay).not.toHaveBeenCalled();
+		expect(result.current.step).toBe("form");
+	});
+});
