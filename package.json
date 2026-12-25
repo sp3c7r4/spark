@@ -3,22 +3,35 @@
 	"version": "1.0.0",
 	"main": "expo-router/entry",
 	"dependencies": {
+		"@expo-google-fonts/geologica": "^0.4.2",
+		"@react-native-async-storage/async-storage": "2.2.0",
+		"@react-native-community/netinfo": "12.0.1",
+		"@types/jest": "30.0.0",
 		"expo": "~58.1.5",
 		"expo-constants": "~58.0.16",
+		"expo-crypto": "~58.0.9",
+		"expo-font": "~58.0.12",
 		"expo-linking": "~58.0.18",
 		"expo-router": "~58.1.2",
+		"expo-secure-store": "~58.0.4",
 		"expo-splash-screen": "~58.0.16",
 		"expo-status-bar": "~58.0.6",
+		"expo-system-ui": "~58.0.7",
+		"jest": "~30.5.2",
+		"jest-expo": "~58.0.18",
 		"react": "19.3.0",
 		"react-dom": "^19.3.0",
 		"react-native": "0.88.2",
 		"react-native-safe-area-context": "~5.11.1",
 		"react-native-screens": "~4.31.0",
-		"react-native-svg": "15.16.0"
+		"react-native-svg": "15.16.0",
+		"zustand": "^5.1.1"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.12",
+		"@testing-library/react-native": "^14.1.1",
 		"@types/react": "~19.3.0",
+		"react-test-renderer": "^19.3.0",
 		"typescript": "~6.0.3"
 	},
 	"scripts": {
@@ -29,7 +42,17 @@
 		"lint": "biome lint .",
 		"format": "biome format --write .",
 		"check": "biome check .",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit",
+		"test": "jest"
 	},
-	"private": true
+	"private": true,
+	"jest": {
+		"preset": "jest-expo",
+		"transformIgnorePatterns": [
+			"node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-svg|zustand))"
+		],
+		"setupFiles": [
+			"<rootDir>/jest.setup.ts"
+		]
+	}
 }
