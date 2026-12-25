@@ -31,9 +31,6 @@ function Routes() {
 			<Stack.Protected guard={signedIn}>
 				<Stack.Screen name="(app)" />
 			</Stack.Protected>
-			<Stack.Protected guard={__DEV__}>
-				<Stack.Screen name="(dev)" />
-			</Stack.Protected>
 		</Stack>
 	);
 }
