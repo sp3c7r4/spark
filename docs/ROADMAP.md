@@ -6,20 +6,21 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 
 ## Done
 
-| Date       | Feature                                                             | Verified by                                           |
-| ---------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
-| 2026-12-25 | Home shell: floating tab bar, Home, Notifications                   | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Log in: PIN screen, wrong PIN, lockout, lock on inactivity          | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Sign-up: Phone, Code, Identity, Set and confirm PIN, Ready          | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Welcome screen: floating hero and icons, soft button, reduce motion | Gate 3, emulator light and dark, 95 tests             |
-| 2026-12-25 | Foundation: theme, Satoshi, icons, UI kit, money, API mock, session | Gate 3, emulator gallery, 73 tests                    |
-| 2026-12-25 | Animated splash screen                                              | Emulator frames, CI green                             |
-| 2026-12-25 | App name Spark and yellow native splash                             | Config check, CI green                                |
-| 2026-12-24 | Expo Router skeleton, Biome, CI                                     | CI green                                              |
+| Date       | Feature                                                                        | Verified by                                           |
+| ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| 2026-12-25 | Activity: list with filter, one Transaction detail screen, copy, share receipt | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Home shell: floating tab bar, Home, Notifications                              | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Log in: PIN screen, wrong PIN, lockout, lock on inactivity                     | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Sign-up: Phone, Code, Identity, Set and confirm PIN, Ready                     | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Welcome screen: floating hero and icons, soft button, reduce motion            | Gate 3, emulator light and dark, 95 tests             |
+| 2026-12-25 | Foundation: theme, Satoshi, icons, UI kit, money, API mock, session            | Gate 3, emulator gallery, 73 tests                    |
+| 2026-12-25 | Animated splash screen                                                         | Emulator frames, CI green                             |
+| 2026-12-25 | App name Spark and yellow native splash                                        | Config check, CI green                                |
+| 2026-12-24 | Expo Router skeleton, Biome, CI                                                | CI green                                              |
 
 ## In Progress
 
-Nothing. Next: `activity`.
+Nothing. Next: `bill-payments`.
 
 ## Backlog
 
@@ -27,11 +28,10 @@ Each item is one OpenSpec change, in build order.
 
 Placeholders are removed by the feature that replaces each screen.
 
-1. `activity`: All activity and the five transaction detail screens
-2. `send-receive`: Send money flow, Receive
-3. `bill-payments`: Airtime, Data, Electricity
-4. `spark-chat`: Chat start, Voice, Approve or decline, PIN, Sent, Pending, Declined
-5. `settings`: Settings, Edit profile, Transfer limit, Freeze, Account frozen
+1. `send-receive`: Send money flow, Receive
+2. `bill-payments`: Airtime, Data, Electricity
+3. `spark-chat`: Chat start, Voice, Approve or decline, PIN, Sent, Pending, Declined
+4. `settings`: Settings, Edit profile, Transfer limit, Freeze, Account frozen
 
 Small items found in the `sign-up` review, to pick up inside the feature that owns them:
 
@@ -55,3 +55,10 @@ Small items found in the `home-shell` review:
 - Home header avatar is its own view (accent fill), not the shared `Avatar`. The Failed chip and avatar badge use literal white. Add a token if more places need it.
 - Tests to add: offline banner on Home, tab bar hidden over Notifications (route smoke test), Home bell count dropping after one read (screen level).
 - Mock Today rows are clamped to "now", so they all show the same time early in the day.
+
+Small items found in the `activity` review:
+
+- Report issue is left out on purpose (no board). Add it when the designer provides the screen.
+- Activity always shows balances and ignores the hide toggle on Home, which lives in Home's own state. Decide if hiding should be app wide.
+- Add a test for the real `/transaction/[id]` route file (the param can be a string or a list).
+- Data (mobile data) has no Review or PIN boards, unlike Airtime and Electricity.
