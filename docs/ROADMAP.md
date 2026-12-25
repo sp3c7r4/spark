@@ -8,7 +8,7 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 
 | Date       | Feature                                                             | Verified by                                           |
 | ---------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
-| 2026-12-25 | Home shell: floating tab bar, Home, Notifications                    | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Home shell: floating tab bar, Home, Notifications                   | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Log in: PIN screen, wrong PIN, lockout, lock on inactivity          | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Sign-up: Phone, Code, Identity, Set and confirm PIN, Ready          | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Welcome screen: floating hero and icons, soft button, reduce motion | Gate 3, emulator light and dark, 95 tests             |
