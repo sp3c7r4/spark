@@ -9,6 +9,8 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 | Date       | Feature                                                                        | Verified by                                           |
 | ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
 | 2026-12-25 | Bill payments: Airtime and data, Electricity, review, PIN, results             | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Send money, Receive                                                            | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Settings, Edit profile, Transfer limit, Freeze, Account frozen                 | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Activity: list with filter, one Transaction detail screen, copy, share receipt | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Home shell: floating tab bar, Home, Notifications                              | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Log in: PIN screen, wrong PIN, lockout, lock on inactivity                     | Gate 3, emulator light and dark, fresh-context review |
@@ -21,7 +23,7 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 
 ## In Progress
 
-Nothing. Next: `send-receive` and `settings` (specced together).
+Nothing. Next: `spark-chat`.
 
 ## Backlog
 
@@ -29,9 +31,7 @@ Each item is one OpenSpec change, in build order.
 
 Placeholders are removed by the feature that replaces each screen.
 
-1. `send-receive`: Send money flow, Receive
-2. `spark-chat`: Chat start, Voice, Approve or decline, PIN, Sent, Pending, Declined
-3. `settings`: Settings, Edit profile, Transfer limit, Freeze, Account frozen
+1. `spark-chat`: Chat start, Voice, Approve or decline, PIN, Sent, Pending, Declined
 
 Small items found in the `sign-up` review, to pick up inside the feature that owns them:
 
@@ -70,3 +70,11 @@ Small items found in the `bill-payments` review:
 - A payment sent just before the screen closes (for example the inactivity lock) is shown only in Activity. Decide if the lock should wait for a payment in flight.
 - Emulator pass still to do for the pending, locked and refused views, Electricity in dark mode and the Postpaid tab (all unit tested).
 - The mock customer lookup always returns the same name, and numbers starting 0000 are unknown.
+
+Left out of `send-receive` and `settings`, to pick up later:
+
+- Change PIN and Help rows in Settings (no screens yet).
+- Profile photo change, phone number change, and a code (OTP) step for raising a limit or unfreezing.
+- Contacts picker on Send.
+- Remove the unused `payments.transfer` from the mock API (breaking change, needs approval).
+- Own account number as a recipient (spec question), and a placeholder for the limit text while it loads.

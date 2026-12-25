@@ -103,3 +103,10 @@ A `notifications` store SHALL hold the loaded list, its status (idle, loading, r
 #### Scenario: Read updates the count
 - **WHEN** an unread item is marked read
 - **THEN** the unread count drops by one
+
+### Requirement: Profile changes
+After a freeze, an unfreeze or a profile edit the session profile SHALL be replaced by the profile the service returned, so every screen sees the new account state and name. Nothing about the change SHALL be written to plain storage.
+
+#### Scenario: Freeze updates the session
+- **WHEN** the account is frozen
+- **THEN** `session.profile.accountState` is `frozen`

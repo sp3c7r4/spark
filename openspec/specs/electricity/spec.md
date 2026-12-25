@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change bill-payments. Update Purpose after archive.
+Paying an electricity bill in Spark: choosing the distribution company and meter type, checking the meter, reviewing the cost, approving with a PIN and showing the token.
 
 ## Requirements
 

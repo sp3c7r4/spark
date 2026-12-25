@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change bill-payments. Update Purpose after archive.
+The shared steps every bill payment follows in Spark: quote, review, PIN approval, one payment per idempotency key, and a pending result after a timeout.
 
 ## Requirements
 

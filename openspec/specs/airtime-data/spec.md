@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change bill-payments. Update Purpose after archive.
+Buying airtime and data for a Nigerian phone number from Spark: the form, the provider and plan choices, review, PIN approval and the receipt.
 
 ## Requirements
 
