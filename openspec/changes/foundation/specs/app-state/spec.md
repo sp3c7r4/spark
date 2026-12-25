@@ -1,0 +1,60 @@
+# Spec Delta
+
+## Purpose
+Defines the app-wide state for the signed-in session and user settings, what is stored on the device, and when a session ends, so every feature treats identity and preferences the same way.
+
+## ADDED Requirements
+
+### Requirement: Session state
+The app SHALL keep one session state with the values signed-out, signing-in and signed-in, and the signed-in user's basic profile (first name, last name, account state). Navigation SHALL show the signed-out screens when the state is not signed-in and the signed-in screens otherwise.
+
+#### Scenario: Cold start without a session
+- **WHEN** the app starts and no valid session is stored
+- **THEN** the signed-out flow is shown, starting with the splash screen
+
+#### Scenario: Cold start with a session
+- **WHEN** the app starts and a valid session is stored
+- **THEN** the user must unlock with PIN or biometrics before any signed-in screen is shown
+
+### Requirement: Secure storage of credentials
+Session tokens SHALL be stored only in the platform secure storage. A PIN, OTP, BVN or full card or account credential SHALL NOT be written to any storage, state store, log or URL. The BVN SHALL be sent once during identity checking and SHALL NOT be kept on the device afterwards.
+
+#### Scenario: Token storage
+- **WHEN** a session token is received
+- **THEN** it is written to secure storage and not to plain storage
+
+#### Scenario: PIN never kept
+- **WHEN** the user finishes entering a PIN
+- **THEN** the digits are passed to the caller once and are not retained by any store
+
+### Requirement: Settings state
+The app SHALL keep a settings state that holds the theme mode, balance visibility, and a biometrics-enabled flag. Settings SHALL be saved on the device in plain storage and restored at start. The theme mode SHALL be available before the first themed screen is shown.
+
+#### Scenario: Balance hidden stays hidden
+- **WHEN** the user hides the balance and restarts the app
+- **THEN** the balance is hidden after unlock
+
+### Requirement: Logout clears user data
+Logging out, or an ended session, SHALL clear the profile, the token and any cached account data, and SHALL keep only the theme mode and other device-level preferences.
+
+#### Scenario: Log out
+- **WHEN** the user logs out
+- **THEN** the secure token is deleted, user stores are reset, and the signed-out flow is shown
+
+### Requirement: Inactivity logout
+The signed-in session SHALL end after a period of inactivity, and the signed-out flow SHALL be shown with a message that the user was logged out for safety. Any touch SHALL reset the timer. The period SHALL be a single configured value.
+
+#### Scenario: Idle timeout
+- **WHEN** the signed-in user does not touch the app for the configured period
+- **THEN** the session ends and the user sees the log in screen with an inactivity message
+
+#### Scenario: Timer resets
+- **WHEN** the user touches the screen before the period ends
+- **THEN** the period starts again
+
+### Requirement: Session ends on authorization failure
+When the API reports the session as unauthorized, the app SHALL end the session once, clear user data and show the signed-out flow, without showing an error for each pending request.
+
+#### Scenario: Expired token
+- **WHEN** three requests are in flight and the first returns unauthorized
+- **THEN** the session ends once and the user lands on log in
