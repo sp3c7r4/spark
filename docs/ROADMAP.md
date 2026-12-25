@@ -2,6 +2,8 @@
 
 The only status board. One row per finished task, newest first.
 
+Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md`.
+
 ## Done
 
 | Date       | Feature                                                             | Verified by                               |
