@@ -64,10 +64,9 @@ export function PinPad({ length = 4, disabled, onChange, onComplete }: Props) {
 				))}
 			</View>
 			<View style={styles.grid}>
-				{KEYS.map((key, i) =>
+				{KEYS.map((key) =>
 					key === "" ? (
-						// biome-ignore lint/suspicious/noArrayIndexKey: fixed layout slot
-						<View key={i} style={styles.key} />
+						<View key="blank" style={styles.key} />
 					) : (
 						<Pressable
 							key={key}

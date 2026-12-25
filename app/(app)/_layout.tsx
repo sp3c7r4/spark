@@ -1,9 +1,11 @@
 import { Stack } from "expo-router";
 import { InactivityGuard } from "../../components/inactivity-guard";
+import { OfflineBanner } from "../../components/ui/offline-banner";
 
 export default function AppLayout() {
 	return (
 		<InactivityGuard>
+			<OfflineBanner />
 			<Stack>
 				<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 			</Stack>

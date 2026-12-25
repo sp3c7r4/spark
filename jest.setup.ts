@@ -16,3 +16,7 @@ jest.mock("expo-secure-store", () => {
 		deleteItemAsync: async (k: string) => void data.delete(k),
 	};
 });
+
+jest.mock("@react-native-community/netinfo", () =>
+	require("@react-native-community/netinfo/jest/netinfo-mock.js"),
+);
