@@ -43,6 +43,7 @@ export function createApi({ mode, isDev, mock, adapter }: Options): ApiClient {
 		auth: guard(base.auth),
 		account: guard(base.account),
 		transfers: guard(base.transfers),
+		chat: guard(base.chat),
 		limits: guard(base.limits),
 		bills: guard(base.bills),
 		notifications: guard(base.notifications),

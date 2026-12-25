@@ -32,7 +32,7 @@ export const BANKS = [
 	"Zenith Bank",
 ];
 
-const PEOPLE: Recipient[] = [
+export const PEOPLE: Recipient[] = [
 	{ name: "Bukola Salami", bank: "GTBank", number: "0142778903" },
 	{ name: "Adaeze Nwosu", bank: "GTBank", number: "0228365147" },
 	{ name: "Tunde Bakare", bank: "UBA", number: "2085519364" },

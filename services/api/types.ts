@@ -194,6 +194,25 @@ export type TransferResult = {
 	reference: string;
 };
 
+/* @info - What the chat AI may hand back. A draft carries no price and no fee: the app quotes it through the normal quote calls. */
+export type ChatDraft =
+	| {
+			kind: "transfer";
+			to: Recipient;
+			amountKobo: number;
+			note?: string;
+	  }
+	| {
+			kind: "bill";
+			/** For example "MTN airtime". */
+			title: string;
+			/** For example "0803 555 0142". */
+			where: string;
+			request: BillRequest;
+	  };
+export type ChatReply =
+	{ kind: "ask"; message: string } | { kind: "draft"; draft: ChatDraft };
+
 /* @info - The daily limit and what is used of it today, in whole kobo. */
 export type LimitInfo = {
 	dailyKobo: number;
@@ -244,6 +263,12 @@ export interface ApiClient {
 		): Promise<TransferQuote>;
 		/** Charges once per idempotency key. A timeout may still have charged. */
 		send(request: SendTransferRequest): Promise<TransferResult>;
+	};
+	chat: {
+		/** One message in. A question or a draft payment out. Never moves money. */
+		interpret(request: { text: string }): Promise<ChatReply>;
+		/** Stands in for speech to text until real recording is built. */
+		transcribe(): Promise<{ text: string }>;
 	};
 	limits: {
 		get(): Promise<LimitInfo>;

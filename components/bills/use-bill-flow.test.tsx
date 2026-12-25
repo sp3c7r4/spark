@@ -1,7 +1,11 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { createMockApi } from "../../services/api/mock";
 import type { BillRequest, PayBillRequest } from "../../services/api/types";
-import { useBillFlow } from "./use-bill-flow";
+import {
+	type PaymentAdapter,
+	useBillFlow,
+	usePaymentFlow,
+} from "./use-bill-flow";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn() };
 jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
@@ -139,5 +143,56 @@ describe("useBillFlow", () => {
 		});
 		expect(pay).not.toHaveBeenCalled();
 		expect(result.current.step).toBe("form");
+	});
+
+	describe("inline mode (the chat)", () => {
+		const adapter = (
+			status: "successful" | "pending",
+		): PaymentAdapter<
+			number,
+			{ totalKobo: number },
+			{ status: "successful" | "pending"; transactionId: string }
+		> => ({
+			quote: async (n) => ({ totalKobo: n }),
+			pay: async () => ({ status, transactionId: "tx-9" }),
+		});
+		const run = async (status: "successful" | "pending", inline: boolean) => {
+			const { result } = await renderHook(() =>
+				usePaymentFlow(adapter(status), { inline }),
+			);
+			await act(async () => {
+				await result.current.start(100);
+			});
+			await act(async () => {
+				await result.current.submitPin("4829");
+			});
+			return result;
+		};
+
+		it("keeps a pending result on the screen", async () => {
+			mockRouter.replace.mockClear();
+			const result = await run("pending", true);
+			expect(result.current.step).toBe("pending");
+			expect(result.current.result?.transactionId).toBe("tx-9");
+			expect(mockRouter.replace).not.toHaveBeenCalled();
+		});
+
+		it("still opens the transaction for a pending result when not inline", async () => {
+			mockRouter.replace.mockClear();
+			const result = await run("pending", false);
+			expect(result.current.step).toBe("review");
+			expect(mockRouter.replace).toHaveBeenCalledWith("/transaction/tx-9");
+		});
+
+		it("goes back to a clean form on reset, and not while a payment is running", async () => {
+			const result = await run("successful", true);
+			expect(result.current.step).toBe("done");
+			await act(async () => {
+				result.current.reset();
+			});
+			expect(result.current.step).toBe("form");
+			expect(result.current.result).toBeNull();
+			expect(result.current.quote).toBeNull();
+		});
 	});
 });

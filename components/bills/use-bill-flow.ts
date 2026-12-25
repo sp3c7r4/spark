@@ -42,7 +42,12 @@ export function usePaymentFlow<
 	Req,
 	Q extends { totalKobo: number },
 	Res extends { status: "successful" | "pending"; transactionId: string },
->(adapter: PaymentAdapter<Req, Q, Res>) {
+>(
+	adapter: PaymentAdapter<Req, Q, Res>,
+	/* @info - `inline` is for the chat: a pending result stays on the screen as a Pending card instead of opening the transaction, and Back is left to the screen once a result shows. */
+	options: { inline?: boolean } = {},
+) {
+	const { inline = false } = options;
 	const router = useRouter();
 	const [step, setStep] = useState<Step>("form");
 	const [quote, setQuote] = useState<Q | null>(null);
@@ -127,6 +132,11 @@ export function usePaymentFlow<
 				const r = await adapter.pay(req, idempotencyKey, pin);
 				if (!alive.current) return;
 				if (r.status === "pending") {
+					if (inline) {
+						setResult(r);
+						setStep("pending");
+						return;
+					}
 					router.replace(`/transaction/${encodeURIComponent(r.transactionId)}`);
 					return;
 				}
@@ -160,7 +170,7 @@ export function usePaymentFlow<
 				if (alive.current) setBusy(false);
 			}
 		},
-		[router, clearPad, adapter],
+		[router, clearPad, adapter, inline],
 	);
 
 	/** Android Back: one step back, and off a result it leaves for Home. */
@@ -174,14 +184,26 @@ export function usePaymentFlow<
 				decline();
 				return true;
 			}
-			if (step === "done" || step === "pending") {
+			if (!inline && (step === "done" || step === "pending")) {
 				router.replace("/");
 				return true;
 			}
 			return false;
 		});
 		return () => sub.remove();
-	}, [step, closePin, decline, router]);
+	}, [step, closePin, decline, router, inline]);
+
+	/** Back to a clean form, for the next message in the chat. */
+	const reset = useCallback(() => {
+		if (inFlight.current) return;
+		setStep("form");
+		setQuote(null);
+		setResult(null);
+		setFormError(null);
+		setReviewError(null);
+		setPinMessage(null);
+		setLocked(false);
+	}, []);
 
 	return {
 		step,
@@ -194,6 +216,7 @@ export function usePaymentFlow<
 		result,
 		padKey,
 		start,
+		reset,
 		approve,
 		decline,
 		closePin,

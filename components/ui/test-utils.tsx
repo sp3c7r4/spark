@@ -20,8 +20,10 @@ export function stubBackHandler() {
 			};
 		});
 	return {
+		/** True when a screen took the Back press. */
 		press: () => {
-			for (const h of [...handlers].reverse()) if (h()) return;
+			for (const h of [...handlers].reverse()) if (h()) return true;
+			return false;
 		},
 		restore: () => spy.mockRestore(),
 	};

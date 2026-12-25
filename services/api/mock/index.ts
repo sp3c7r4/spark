@@ -11,6 +11,7 @@ import type {
 	TransactionDetail,
 } from "../types";
 import { createBillsMock, PAY_LOCK_KEY } from "./bills";
+import { createChatMock } from "./chat";
 import { seedActivity, seedNotifications } from "./seed";
 import { createTransfersMock } from "./transfers";
 
@@ -212,6 +213,8 @@ export function createMockApi(options: MockOptions = {}) {
 		me,
 	});
 
+	const chatMock = createChatMock({ enter, phone: () => profile.phone });
+
 	const api: ApiClient = {
 		auth: {
 			async requestOtp(phone) {
@@ -381,6 +384,7 @@ export function createMockApi(options: MockOptions = {}) {
 			},
 		},
 		transfers: transfersMock,
+		chat: chatMock,
 		limits: {
 			async get() {
 				await enter();
