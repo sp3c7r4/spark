@@ -7,6 +7,8 @@ import { Text } from "./text";
 type Props = {
 	length?: number;
 	disabled?: boolean;
+	/** Leave the dots to the screen, which draws them where its layout wants. */
+	hideDots?: boolean;
 	onChange: (value: string) => void;
 	onComplete: (value: string) => void;
 };
@@ -27,7 +29,13 @@ const KEYS = [
 ] as const;
 
 /* @info - The digits live only in this component's state and go to the parent through the callbacks. They are never logged, never rendered back as text, and the screen should drop them once used. */
-export function PinPad({ length = 4, disabled, onChange, onComplete }: Props) {
+export function PinPad({
+	length = 4,
+	disabled,
+	hideDots,
+	onChange,
+	onComplete,
+}: Props) {
 	const { colors } = useTheme();
 	const [value, setValue] = useState("");
 
@@ -44,25 +52,28 @@ export function PinPad({ length = 4, disabled, onChange, onComplete }: Props) {
 
 	return (
 		<View>
-			<View
-				accessible
-				accessibilityLabel={`${value.length} of ${length} digits entered`}
-				style={styles.dots}
-			>
-				{Array.from({ length }, (_, i) => (
-					<View
-						// biome-ignore lint/suspicious/noArrayIndexKey: fixed-length list, never reordered
-						key={i}
-						style={[
-							styles.dot,
-							{
-								borderColor: colors.text,
-								backgroundColor: i < value.length ? colors.text : "transparent",
-							},
-						]}
-					/>
-				))}
-			</View>
+			{hideDots ? null : (
+				<View
+					accessible
+					accessibilityLabel={`${value.length} of ${length} digits entered`}
+					style={styles.dots}
+				>
+					{Array.from({ length }, (_, i) => (
+						<View
+							// biome-ignore lint/suspicious/noArrayIndexKey: fixed-length list, never reordered
+							key={i}
+							style={[
+								styles.dot,
+								{
+									borderColor: colors.text,
+									backgroundColor:
+										i < value.length ? colors.text : "transparent",
+								},
+							]}
+						/>
+					))}
+				</View>
+			)}
 			<View style={styles.grid}>
 				{KEYS.map((key) =>
 					key === "" ? (
@@ -84,7 +95,7 @@ export function PinPad({ length = 4, disabled, onChange, onComplete }: Props) {
 							]}
 						>
 							{key === "Delete" ? (
-								<Icon name="chevron-left" size={26} />
+								<Icon name="backspace" size={28} color="danger" />
 							) : (
 								<Text size={28} weight={500}>
 									{key}

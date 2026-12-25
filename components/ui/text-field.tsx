@@ -6,31 +6,52 @@ type Props = Omit<TextInputProps, "style"> & {
 	label: string;
 	error?: string;
 	hint?: string;
+	/** Fixed text before the value, such as +234. It is not part of the value. */
+	prefix?: string;
+	/** `surface` is the white field used on the soft auth page. */
+	fill?: "subtle" | "surface";
 };
 
-export function TextField({ label, error, hint, ...input }: Props) {
+export function TextField({
+	label,
+	error,
+	hint,
+	prefix,
+	fill = "subtle",
+	testID,
+	...input
+}: Props) {
 	const { colors, font } = useTheme();
 	return (
 		<View style={styles.wrap}>
 			<Text size={14} weight={500} color="textMuted">
 				{label}
 			</Text>
-			<TextInput
-				{...input}
-				accessibilityLabel={label}
-				aria-invalid={error ? true : undefined}
-				placeholderTextColor={colors.textMuted}
+			<View
+				testID={testID ? `${testID}-box` : undefined}
 				style={[
-					styles.input,
+					styles.box,
 					{
-						backgroundColor: colors.surfaceSubtle,
-						color: colors.text,
-						borderRadius: 18,
+						backgroundColor:
+							fill === "surface" ? colors.surface : colors.surfaceSubtle,
 						borderColor: error ? colors.danger : "transparent",
-						fontFamily: font(400),
 					},
 				]}
-			/>
+			>
+				{prefix ? (
+					<Text weight={500} style={styles.prefix}>
+						{prefix}
+					</Text>
+				) : null}
+				<TextInput
+					{...input}
+					testID={testID}
+					accessibilityLabel={label}
+					aria-invalid={error ? true : undefined}
+					placeholderTextColor={colors.textMuted}
+					style={[styles.input, { color: colors.text, fontFamily: font(400) }]}
+				/>
+			</View>
 			{error ? (
 				<Text size={14} color="danger" accessibilityLiveRegion="polite">
 					{error}
@@ -46,5 +67,15 @@ export function TextField({ label, error, hint, ...input }: Props) {
 
 const styles = StyleSheet.create({
 	wrap: { gap: 8 },
-	input: { height: 56, paddingHorizontal: 16, fontSize: 16, borderWidth: 1.5 },
+	box: {
+		height: 56,
+		borderRadius: 18,
+		borderWidth: 1.5,
+		paddingHorizontal: 16,
+		flexDirection: "row",
+		alignItems: "center",
+		gap: 10,
+	},
+	prefix: { fontSize: 16 },
+	input: { flex: 1, minWidth: 0, height: 52, padding: 0, fontSize: 16 },
 });

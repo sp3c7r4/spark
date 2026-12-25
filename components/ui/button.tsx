@@ -24,13 +24,28 @@ export function Button({
 }: Props) {
 	const { colors, radius } = useTheme();
 	const off = disabled || loading;
-	const look = {
-		primary: { bg: colors.text, fg: colors.background, border: colors.text },
-		accent: { bg: colors.accent, fg: colors.onAccent, border: colors.accent },
-		soft: { bg: colors.fillSoft, fg: colors.text, border: colors.fillSoft },
-		secondary: { bg: "transparent", fg: colors.text, border: colors.hairline },
-		danger: { bg: colors.danger, fg: "#FFFFFF", border: colors.danger },
-	}[variant];
+	const faded = disabled && (variant === "primary" || variant === "accent");
+	const look = faded
+		? { bg: colors.fillSoft, fg: colors.textMuted, border: colors.fillSoft }
+		: {
+				primary: {
+					bg: colors.text,
+					fg: colors.background,
+					border: colors.text,
+				},
+				accent: {
+					bg: colors.accent,
+					fg: colors.onAccent,
+					border: colors.accent,
+				},
+				soft: { bg: colors.fillSoft, fg: colors.text, border: colors.fillSoft },
+				secondary: {
+					bg: "transparent",
+					fg: colors.text,
+					border: colors.hairline,
+				},
+				danger: { bg: colors.danger, fg: "#FFFFFF", border: colors.danger },
+			}[variant];
 	return (
 		<Pressable
 			accessibilityRole="button"
@@ -44,7 +59,7 @@ export function Button({
 					backgroundColor: look.bg,
 					borderColor: look.border,
 					borderRadius: radius.lg,
-					opacity: disabled ? 0.4 : 1,
+					opacity: disabled && !faded ? 0.4 : 1,
 				},
 				!off && pressed && { transform: [{ scale: 0.96 }] },
 			]}
