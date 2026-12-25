@@ -1,5 +1,11 @@
+import { isWeakPin } from "../../../lib/pin";
 import { ApiError } from "../errors";
-import type { ApiClient, PaymentStatus, Profile } from "../types";
+import type {
+	AccountDetails,
+	ApiClient,
+	PaymentStatus,
+	Profile,
+} from "../types";
 
 export type MockOptions = { delayMs?: number };
 
@@ -10,7 +16,24 @@ export type MockControls = {
 	unauthorized: boolean;
 };
 
-const profile: Profile = {
+/* @info - Development numbers for trying the sign-up screens. Code 123456 is right, BVN 22222222222 matches, anything else does not. Limits: 5 wrong codes lock for 15 minutes, a 4th resend is refused, 3 failed BVN checks lock for 15 minutes. */
+const RIGHT_CODE = "123456";
+const RIGHT_BVN = "22222222222";
+const LOCK_SECONDS = 900;
+const MAX_SENDS = 4;
+const MAX_WRONG_CODES = 5;
+const MAX_BVN_FAILS = 3;
+
+const details: AccountDetails = {
+	accountNumber: "3104882651",
+	bankName: "Paga",
+	accountName: "Satar Sarafa",
+};
+
+type SignupSession = { phone: string; bvnOk: boolean; bvnFails: number };
+type Created = { profile: Profile; sessionToken: string };
+
+const baseProfile: Profile = {
 	firstName: "Satar",
 	lastName: "Sarafa",
 	phone: "08035550142",
@@ -18,6 +41,7 @@ const profile: Profile = {
 };
 
 export function createMockApi(options: MockOptions = {}) {
+	let profile: Profile = { ...baseProfile };
 	const delay = options.delayMs ?? 400;
 	let balance = 24835075;
 	const payments = new Map<string, PaymentStatus>();
@@ -29,6 +53,13 @@ export function createMockApi(options: MockOptions = {}) {
 
 	const wait = () => new Promise<void>((r) => setTimeout(r, delay));
 
+	const sends = new Map<string, number>();
+	const wrongCodes = new Map<string, number>();
+	const lockedUntil = new Map<string, number>();
+	const signups = new Map<string, SignupSession>();
+	const created = new Map<string, Created>();
+	let issued = 0;
+
 	async function enter(): Promise<void> {
 		await wait();
 		if (controls.unauthorized) throw new ApiError("unauthorized");
@@ -39,7 +70,122 @@ export function createMockApi(options: MockOptions = {}) {
 		}
 	}
 
+	/* @info - Sign-up calls happen before there is a session, so a bad session must not be reported for them. */
+	async function enterPublic(): Promise<void> {
+		await wait();
+		if (controls.failNext) {
+			const error = controls.failNext;
+			controls.failNext = null;
+			throw error;
+		}
+	}
+
+	const locked = (key: string): ApiError | null => {
+		const until = lockedUntil.get(key);
+		if (!until) return null;
+		const left = Math.ceil((until - Date.now()) / 1000);
+		if (left <= 0) {
+			lockedUntil.delete(key);
+			return null;
+		}
+		return new ApiError("locked", undefined, { retryAfterSeconds: left });
+	};
+	const lock = (key: string, seconds = LOCK_SECONDS) => {
+		lockedUntil.set(key, Date.now() + seconds * 1000);
+		return new ApiError("locked", undefined, { retryAfterSeconds: seconds });
+	};
+	const expired = () =>
+		new ApiError("rejected", "Your sign-up has expired. Please start again.");
+
 	const api: ApiClient = {
+		auth: {
+			async requestOtp(phone) {
+				await enterPublic();
+				if (!/^\+234[789]\d{9}$/.test(phone)) {
+					throw new ApiError("validation", undefined, {
+						fields: { phone: "Enter a valid phone number." },
+					});
+				}
+				const already = locked(`send:${phone}`);
+				if (already) throw already;
+				const count = sends.get(phone) ?? 0;
+				if (count >= MAX_SENDS) throw lock(`send:${phone}`, 3600);
+				sends.set(phone, count + 1);
+				return { resendInSeconds: 60 };
+			},
+			async verifyOtp({ phone, code }) {
+				await enterPublic();
+				const already = locked(`code:${phone}`);
+				if (already) throw already;
+				if (!sends.has(phone)) {
+					throw new ApiError("validation", undefined, {
+						fields: { code: "Request a code first." },
+					});
+				}
+				if (code !== RIGHT_CODE) {
+					const wrong = (wrongCodes.get(phone) ?? 0) + 1;
+					wrongCodes.set(phone, wrong);
+					if (wrong >= MAX_WRONG_CODES) throw lock(`code:${phone}`);
+					throw new ApiError("validation", undefined, {
+						fields: { code: "That code isn’t right. Check it and try again." },
+					});
+				}
+				wrongCodes.delete(phone);
+				issued += 1;
+				const token = `mock-signup-token-${issued}-${Math.random().toString(36).slice(2, 10)}`;
+				signups.set(token, { phone, bvnOk: false, bvnFails: 0 });
+				return { token };
+			},
+			async verifyBvn({ token, bvn }) {
+				await enterPublic();
+				const signup = signups.get(token);
+				if (!signup) throw expired();
+				const already = locked(`bvn:${token}`);
+				if (already) throw already;
+				if (bvn !== RIGHT_BVN) {
+					signup.bvnFails += 1;
+					if (signup.bvnFails >= MAX_BVN_FAILS) throw lock(`bvn:${token}`);
+					throw new ApiError("validation", undefined, {
+						fields: {
+							bvn: "We could not match these details. Check your BVN and date of birth.",
+						},
+					});
+				}
+				signup.bvnOk = true;
+				return { firstName: "Satar" };
+			},
+			async createAccount({ token, pin, idempotencyKey }) {
+				await enterPublic();
+				const seen = created.get(idempotencyKey);
+				if (seen) return seen;
+				const signup = signups.get(token);
+				if (!signup?.bvnOk) throw expired();
+				if (!/^\d{4}$/.test(pin) || isWeakPin(pin)) {
+					throw new ApiError("validation", undefined, {
+						fields: { pin: "Choose a PIN that is harder to guess." },
+					});
+				}
+				const national = signup.phone.replace(/^\+234/, "");
+				profile = {
+					firstName: "Satar",
+					lastName: "Sarafa",
+					phone: `0${national}`,
+					accountState: "active",
+				};
+				const result: Created = {
+					profile: { ...profile },
+					sessionToken: `mock-session-token-${Math.random().toString(36).slice(2, 10)}`,
+				};
+				// A timeout loses the reply but the account is still made, once.
+				created.set(idempotencyKey, result);
+				signups.delete(token);
+				if (controls.timeoutNext) {
+					controls.timeoutNext = false;
+					throw new ApiError("timeout");
+				}
+				return result;
+			},
+		},
 		account: {
 			async getProfile() {
 				await enter();
@@ -48,6 +194,10 @@ export function createMockApi(options: MockOptions = {}) {
 			async getBalance() {
 				await enter();
 				return { availableKobo: balance };
+			},
+			async getDetails() {
+				await enter();
+				return { ...details };
 			},
 		},
 		payments: {

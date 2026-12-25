@@ -39,7 +39,11 @@ export function createApi({ mode, isDev, mock, adapter }: Options): ApiClient {
 		throw new Error("The live API adapter is not built yet.");
 	}
 	const base = adapter ?? createMockApi(mock).api;
-	return { account: guard(base.account), payments: guard(base.payments) };
+	return {
+		auth: guard(base.auth),
+		account: guard(base.account),
+		payments: guard(base.payments),
+	};
 }
 
 let shared: ApiClient | null = null;
