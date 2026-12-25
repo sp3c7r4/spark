@@ -1,7 +1,7 @@
 # home Specification
 
 ## Purpose
-TBD - created by archiving change home-shell. Update Purpose after archive.
+The Home screen: greeting, balance card, quick actions and recent activity.
 
 ## Requirements
 

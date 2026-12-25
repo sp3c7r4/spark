@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change activity. Update Purpose after archive.
+The single Transaction detail screen, with copy and Share receipt.
 
 ## Requirements
 

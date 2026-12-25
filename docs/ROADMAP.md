@@ -8,6 +8,7 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 
 | Date       | Feature                                                                        | Verified by                                           |
 | ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| 2026-12-25 | Bill payments: Airtime and data, Electricity, review, PIN, results             | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Activity: list with filter, one Transaction detail screen, copy, share receipt | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Home shell: floating tab bar, Home, Notifications                              | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Log in: PIN screen, wrong PIN, lockout, lock on inactivity                     | Gate 3, emulator light and dark, fresh-context review |
@@ -20,7 +21,7 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 
 ## In Progress
 
-Nothing. Next: `bill-payments`.
+Nothing. Next: `send-receive` and `settings` (specced together).
 
 ## Backlog
 
@@ -29,9 +30,8 @@ Each item is one OpenSpec change, in build order.
 Placeholders are removed by the feature that replaces each screen.
 
 1. `send-receive`: Send money flow, Receive
-2. `bill-payments`: Airtime, Data, Electricity
-3. `spark-chat`: Chat start, Voice, Approve or decline, PIN, Sent, Pending, Declined
-4. `settings`: Settings, Edit profile, Transfer limit, Freeze, Account frozen
+2. `spark-chat`: Chat start, Voice, Approve or decline, PIN, Sent, Pending, Declined
+3. `settings`: Settings, Edit profile, Transfer limit, Freeze, Account frozen
 
 Small items found in the `sign-up` review, to pick up inside the feature that owns them:
 
@@ -62,3 +62,11 @@ Small items found in the `activity` review:
 - Activity always shows balances and ignores the hide toggle on Home, which lives in Home's own state. Decide if hiding should be app wide.
 - Add a test for the real `/transaction/[id]` route file (the param can be a string or a list).
 - Data (mobile data) has no Review or PIN boards, unlike Airtime and Electricity.
+
+Small items found in the `bill-payments` review:
+
+- Contacts button on the phone field is not built. It needs `expo-contacts` and a permission, so it needs your approval first.
+- Jest prints "A worker process has failed to exit gracefully". Run `--detectOpenHandles` to find the open timer.
+- A payment sent just before the screen closes (for example the inactivity lock) is shown only in Activity. Decide if the lock should wait for a payment in flight.
+- Emulator pass still to do for the pending, locked and refused views, Electricity in dark mode and the Postpaid tab (all unit tested).
+- The mock customer lookup always returns the same name, and numbers starting 0000 are unknown.

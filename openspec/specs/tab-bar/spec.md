@@ -1,7 +1,7 @@
 # tab-bar Specification
 
 ## Purpose
-TBD - created by archiving change home-shell. Update Purpose after archive.
+The floating bottom tab bar shown on the tab screens.
 
 ## Requirements
 

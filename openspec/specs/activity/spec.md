@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change activity. Update Purpose after archive.
+The full history list with its Money in and Money out filter.
 
 ## Requirements
 
