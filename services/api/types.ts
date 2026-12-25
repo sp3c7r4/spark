@@ -106,6 +106,68 @@ export type AppNotification = {
 	target: NotificationTarget;
 };
 
+/* @info - Everything a bill screen shows about prices, minimums, prefixes and providers comes from here, never from the app. All money is whole kobo. */
+export type NetworkId = "mtn" | "airtel" | "glo" | "t2";
+export type DataPeriod = "daily" | "weekly" | "monthly";
+export type DataPlan = {
+	id: string;
+	/** For example "3GB". */
+	size: string;
+	/** For example "7 days". */
+	validity: string;
+	period: DataPeriod;
+	priceKobo: number;
+};
+export type BillNetwork = {
+	id: NetworkId;
+	name: string;
+	/** First four digits of phone numbers on this network, such as "0803". */
+	prefixes: string[];
+	plans: DataPlan[];
+};
+export type BillProvider = { id: string; name: string };
+export type BillsCatalog = {
+	networks: BillNetwork[];
+	airtime: { minKobo: number; quickKobo: number[] };
+	electricity: {
+		minKobo: number;
+		quickKobo: number[];
+		providers: BillProvider[];
+	};
+};
+
+export type MeterType = "prepaid" | "postpaid";
+export type BillRequest =
+	| { kind: "airtime"; network: NetworkId; phone: string; amountKobo: number }
+	| { kind: "data"; network: NetworkId; phone: string; planId: string }
+	| {
+			kind: "electricity";
+			provider: string;
+			meterType: MeterType;
+			number: string;
+			amountKobo: number;
+	  };
+export type BillQuote = {
+	amountKobo: number;
+	feeKobo: number;
+	totalKobo: number;
+};
+/* @info - The PIN goes out in this one request, is never logged, and never comes back in a result or an error. */
+export type PayBillRequest = BillRequest & {
+	idempotencyKey: string;
+	pin: string;
+};
+export type BillResult = {
+	status: "successful" | "pending";
+	/** Opens in Activity and the transaction detail. */
+	transactionId: string;
+	reference: string;
+	/** Prepaid electricity only, 20 digits. */
+	token?: string;
+	units?: string;
+};
+export type Customer = { name: string; area: string };
+
 export interface ApiClient {
 	auth: {
 		/** `phone` is E.164, for example `+2348035550142`. */
@@ -128,6 +190,18 @@ export interface ApiClient {
 		getActivity(options?: { limit?: number }): Promise<ActivityItem[]>;
 		/** Fails with the rejected kind for an id it does not know. */
 		getTransaction(id: string): Promise<TransactionDetail>;
+	};
+	bills: {
+		catalog(): Promise<BillsCatalog>;
+		/** Fails with the rejected kind when the number is not known. */
+		lookupCustomer(request: {
+			provider: string;
+			meterType: MeterType;
+			number: string;
+		}): Promise<Customer>;
+		quote(request: BillRequest): Promise<BillQuote>;
+		/** Charges once per idempotency key. A timeout may still have charged. */
+		pay(request: PayBillRequest): Promise<BillResult>;
 	};
 	notifications: {
 		/** Newest first. */

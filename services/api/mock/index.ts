@@ -1,3 +1,4 @@
+import { formatAccountNumber } from "../../../lib/account";
 import { isWeakPin } from "../../../lib/pin";
 import { ApiError } from "../errors";
 import type {
@@ -8,6 +9,7 @@ import type {
 	Profile,
 	TransactionDetail,
 } from "../types";
+import { createBillsMock, PAY_LOCK_KEY } from "./bills";
 import { seedActivity, seedNotifications } from "./seed";
 
 export type MockOptions = { delayMs?: number };
@@ -16,6 +18,8 @@ export type MockOptions = { delayMs?: number };
 export type MockControls = {
 	failNext: ApiError | null;
 	timeoutNext: boolean;
+	/** The next bill payment is accepted but still pending. */
+	pendingNext: boolean;
 	unauthorized: boolean;
 };
 
@@ -64,6 +68,7 @@ export function createMockApi(options: MockOptions = {}) {
 	const controls: MockControls = {
 		failNext: null,
 		timeoutNext: false,
+		pendingNext: false,
 		unauthorized: false,
 	};
 
@@ -76,6 +81,9 @@ export function createMockApi(options: MockOptions = {}) {
 	const created = new Map<string, Created>();
 	const pins = new Map<string, string>();
 	const wrongPins = new Map<string, number>();
+	/* @info - The PIN the user chose at sign-up or used to unlock, so a payment can check it. A reload forgets it and the dev PIN applies. */
+	let userPin: string | null = null;
+	let wrongPayPins = 0;
 	let issued = 0;
 
 	async function enter(): Promise<void> {
@@ -114,6 +122,36 @@ export function createMockApi(options: MockOptions = {}) {
 	};
 	const expired = () =>
 		new ApiError("rejected", "Your sign-up has expired. Please start again.");
+
+	const billsMock = createBillsMock({
+		enter,
+		controls,
+		getBalance: () => balance,
+		setBalance: (kobo) => {
+			balance = kobo;
+		},
+		activity,
+		me: () => ({
+			label: "From",
+			value: `${profile.firstName} ${profile.lastName}`,
+			sub: `Spark, ${formatAccountNumber(details.accountNumber)}`,
+		}),
+		verifyPin: (pin) => {
+			const already = locked(PAY_LOCK_KEY);
+			if (already) throw already;
+			if (pin !== (userPin ?? DEV_PIN)) {
+				wrongPayPins += 1;
+				if (wrongPayPins >= MAX_WRONG_PINS) {
+					wrongPayPins = 0;
+					throw lock(PAY_LOCK_KEY);
+				}
+				throw new ApiError("validation", undefined, {
+					triesLeft: MAX_WRONG_PINS - wrongPayPins,
+				});
+			}
+			wrongPayPins = 0;
+		},
+	});
 
 	const api: ApiClient = {
 		auth: {
@@ -197,6 +235,7 @@ export function createMockApi(options: MockOptions = {}) {
 				// A timeout loses the reply but the account is still made, once.
 				created.set(idempotencyKey, result);
 				pins.set(result.sessionToken, pin);
+				userPin = pin;
 				signups.delete(token);
 				if (controls.timeoutNext) {
 					controls.timeoutNext = false;
@@ -222,6 +261,7 @@ export function createMockApi(options: MockOptions = {}) {
 				wrongPins.delete(token);
 				const sessionToken = `mock-session-token-${Math.random().toString(36).slice(2, 10)}`;
 				pins.set(sessionToken, pin);
+				userPin = pin;
 				return { profile: { ...profile }, sessionToken };
 			},
 		},
@@ -252,6 +292,7 @@ export function createMockApi(options: MockOptions = {}) {
 				return JSON.parse(JSON.stringify(found)) as TransactionDetail;
 			},
 		},
+		bills: billsMock,
 		notifications: {
 			async list() {
 				await enter();
