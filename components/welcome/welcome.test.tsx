@@ -1,12 +1,20 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, View } from "react-native";
 import { useSettings } from "../../stores/settings";
+import { useSignup } from "../../stores/signup";
 import { renderThemed } from "../ui/test-utils";
 import { Float } from "./float";
 import { WelcomeScreen } from "./welcome-screen";
 
 const mockPush = jest.fn();
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
+let mockOnFocus: (() => void) | null = null;
+jest.mock("expo-router", () => ({
+	useRouter: () => ({ push: mockPush }),
+	useFocusEffect: (cb: () => void) => {
+		mockOnFocus = cb;
+		require("react").useEffect(cb, []);
+	},
+}));
 
 beforeEach(() => {
 	mockPush.mockClear();
@@ -24,6 +32,23 @@ describe("WelcomeScreen", () => {
 			),
 		).toBeTruthy();
 		expect(screen.getByLabelText("Spark")).toBeTruthy();
+	});
+	it("clears any sign-up progress when it opens", async () => {
+		useSignup.getState().setPhone("+2348035550142", "803 555 0142");
+		useSignup.getState().setVerified("tok");
+		await renderThemed(<WelcomeScreen />);
+		expect(useSignup.getState()).toMatchObject({
+			phone: null,
+			phoneInput: "",
+			token: null,
+			firstName: null,
+		});
+	});
+	it("clears sign-up progress again when it regains focus after Back", async () => {
+		await renderThemed(<WelcomeScreen />);
+		useSignup.getState().setPhone("+2348035550142", "803 555 0142");
+		mockOnFocus?.();
+		expect(useSignup.getState().phone).toBeNull();
 	});
 	it("opens the phone screen from Create account and Log in from Log in", async () => {
 		await renderThemed(<WelcomeScreen />);

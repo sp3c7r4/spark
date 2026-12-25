@@ -8,6 +8,10 @@ export default function AppLayout() {
 			<OfflineBanner />
 			<Stack>
 				<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+				<Stack.Screen
+					name="ready"
+					options={{ headerShown: false, gestureEnabled: false }}
+				/>
 			</Stack>
 		</InactivityGuard>
 	);

@@ -1,11 +1,3 @@
-import { Placeholder } from "../../components/placeholder";
+import { CodeScreen } from "../../components/signup/code-screen";
 
-export default function Screen() {
-	return (
-		<Placeholder
-			title="Enter the code"
-			note="6 digits, 5-minute expiry, 3 attempts, resend"
-			actions={[{ label: "Verify", to: "/identity" }]}
-		/>
-	);
-}
+export default CodeScreen;

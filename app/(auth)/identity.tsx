@@ -1,11 +1,3 @@
-import { Placeholder } from "../../components/placeholder";
+import { IdentityScreen } from "../../components/signup/identity-screen";
 
-export default function Screen() {
-	return (
-		<Placeholder
-			title="Verify your identity"
-			note="BVN, date of birth, consent, instant check"
-			actions={[{ label: "Verify", to: "/pin" }]}
-		/>
-	);
-}
+export default IdentityScreen;

@@ -1,7 +1,9 @@
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSignup } from "../../stores/signup";
 import { useTheme } from "../../theme";
 import { SparkWordmark } from "../spark-wordmark";
 import { Button } from "../ui/button";
@@ -12,6 +14,12 @@ export function WelcomeScreen() {
 	const router = useRouter();
 	const { colors, scheme } = useTheme();
 	const insets = useSafeAreaInsets();
+	/* @info - Focus, not mount: Phone is pushed on top, so Back reaches this same screen without remounting it. */
+	useFocusEffect(
+		useCallback(() => {
+			useSignup.getState().reset();
+		}, []),
+	);
 	return (
 		<View
 			testID="welcome-screen"

@@ -1,11 +1,3 @@
-import { Placeholder } from "../../components/placeholder";
+import { PinScreen } from "../../components/signup/pin-screen";
 
-export default function Screen() {
-	return (
-		<Placeholder
-			title="Create your PIN"
-			note="4 digits, confirm, block easy PINs"
-			actions={[{ label: "Continue", to: "/pin-confirm" }]}
-		/>
-	);
-}
+export default PinScreen;
