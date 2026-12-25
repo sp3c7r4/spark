@@ -92,3 +92,14 @@ The first name of the user SHALL be stored in secure storage next to the token w
 #### Scenario: Restart
 - **WHEN** the app starts and a token is stored
 - **THEN** the session is locked and the stored first name is available to Log in
+
+### Requirement: Notifications store
+A `notifications` store SHALL hold the loaded list, its status (idle, loading, ready, error) and a derived unread count. It SHALL be cleared whenever a session ends for any reason, so another person never sees the previous user's notifications. It SHALL NOT be written to storage.
+
+#### Scenario: Cleared on lock
+- **WHEN** the session is locked by inactivity
+- **THEN** the store is empty and its unread count is 0
+
+#### Scenario: Read updates the count
+- **WHEN** an unread item is marked read
+- **THEN** the unread count drops by one

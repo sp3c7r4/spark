@@ -8,6 +8,7 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 
 | Date       | Feature                                                             | Verified by                                           |
 | ---------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
+| 2026-12-25 | Home shell: floating tab bar, Home, Notifications                    | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Log in: PIN screen, wrong PIN, lockout, lock on inactivity          | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Sign-up: Phone, Code, Identity, Set and confirm PIN, Ready          | Gate 3, emulator light and dark, fresh-context review |
 | 2026-12-25 | Welcome screen: floating hero and icons, soft button, reduce motion | Gate 3, emulator light and dark, 95 tests             |
@@ -18,7 +19,7 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 
 ## In Progress
 
-Nothing. Next: `home-shell`.
+Nothing. Next: `activity`.
 
 ## Backlog
 
@@ -26,12 +27,11 @@ Each item is one OpenSpec change, in build order.
 
 Placeholders are removed by the feature that replaces each screen.
 
-1. `home-shell`: Tab bar, Home, Notifications
-2. `activity`: All activity and the five transaction detail screens
-3. `send-receive`: Send money flow, Receive
-4. `bill-payments`: Airtime, Data, Electricity
-5. `spark-chat`: Chat start, Voice, Approve or decline, PIN, Sent, Pending, Declined
-6. `settings`: Settings, Edit profile, Transfer limit, Freeze, Account frozen
+1. `activity`: All activity and the five transaction detail screens
+2. `send-receive`: Send money flow, Receive
+3. `bill-payments`: Airtime, Data, Electricity
+4. `spark-chat`: Chat start, Voice, Approve or decline, PIN, Sent, Pending, Declined
+5. `settings`: Settings, Edit profile, Transfer limit, Freeze, Account frozen
 
 Small items found in the `sign-up` review, to pick up inside the feature that owns them:
 
@@ -45,3 +45,13 @@ Small items found in the `sign-up` review, to pick up inside the feature that ow
 - A dead token on unlock needs its own error so Log in can forget the device instead of trapping the user.
 - Mock quirk: `unlock` has a dev PIN `4829` for tokens it has not seen.
 - Gray box behind the wordmark on Welcome and Log in in some emulator screenshots (not seen after a re-render).
+
+Small items found in the `home-shell` review:
+
+- Balance card text is white on yellow as the board shows it, about 1.5 to 1 contrast. Ask the designer for dark text or a scrim.
+- Placeholder screens (Spark, Settings) are white in dark mode, so the tab bar fade looks wrong over them until they are built.
+- The mock activity list does not gain the payments made with `transfer`. Add that in `send-receive`.
+- A failed mark read puts the dot back with no message. Decide if that needs a toast.
+- Home header avatar is its own view (accent fill), not the shared `Avatar`. The Failed chip and avatar badge use literal white. Add a token if more places need it.
+- Tests to add: offline banner on Home, tab bar hidden over Notifications (route smoke test), Home bell count dropping after one read (screen level).
+- Mock Today rows are clamped to "now", so they all show the same time early in the day.
