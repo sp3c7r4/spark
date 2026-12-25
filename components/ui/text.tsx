@@ -1,9 +1,9 @@
 import { Text as RNText, type TextProps, type TextStyle } from "react-native";
 import type { FontWeight } from "../../theme";
-import { type Colors, useTheme } from "../../theme";
+import { type Colors, type textSizes, useTheme } from "../../theme";
 
 type Props = TextProps & {
-	size?: 12 | 14 | 16 | 18 | 20 | 22 | 24 | 26 | 28 | 34;
+	size?: (typeof textSizes)[number];
 	weight?: FontWeight;
 	color?: keyof Colors;
 	align?: TextStyle["textAlign"];

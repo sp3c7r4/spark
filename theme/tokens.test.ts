@@ -55,10 +55,33 @@ describe("colour tokens", () => {
 	});
 });
 
+describe("soft tokens", () => {
+	it("has the soft page background and button fill per theme", () => {
+		expect(colors.light).toMatchObject({
+			backgroundSoft: "#F4F4F1",
+			fillSoft: "#E2E2DD",
+		});
+		expect(colors.dark).toMatchObject({
+			backgroundSoft: "#0B0B0C",
+			fillSoft: "#2B2B2E",
+		});
+	});
+	it("keeps text readable on the soft tokens", () => {
+		for (const scheme of ["light", "dark"] as const) {
+			const c = colors[scheme];
+			expect(contrast(c.text, c.backgroundSoft)).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(c.textMuted, c.backgroundSoft)).toBeGreaterThanOrEqual(
+				4.5,
+			);
+			expect(contrast(c.text, c.fillSoft)).toBeGreaterThanOrEqual(4.5);
+		}
+	});
+});
+
 describe("scales", () => {
 	it("uses the canvas radii, spacing base and type sizes", () => {
 		expect(Object.values(radius)).toEqual([6, 12, 22, 28, 32, 36]);
 		expect(space[1]).toBe(4);
-		expect(textSizes).toEqual([12, 14, 16, 18, 20, 22, 24, 26, 28, 34]);
+		expect(textSizes).toEqual([12, 14, 16, 18, 20, 22, 24, 26, 28, 32, 34]);
 	});
 });

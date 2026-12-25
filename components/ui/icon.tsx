@@ -6,6 +6,8 @@ type Props = {
 	name: IconName;
 	size?: number;
 	color?: keyof Colors;
+	/** An exact colour for decorative artwork. Wins over `color`. */
+	tint?: string;
 	/** Give a label only when the icon alone carries meaning. Otherwise it is hidden from screen readers. */
 	label?: string;
 	testID?: string;
@@ -15,11 +17,12 @@ export function Icon({
 	name,
 	size = 20,
 	color = "text",
+	tint: exact,
 	label,
 	testID,
 }: Props) {
 	const theme = useTheme();
-	const tint = theme.colors[color];
+	const tint = exact ?? theme.colors[color];
 	const def = icons[name];
 	return (
 		<Svg

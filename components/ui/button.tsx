@@ -7,7 +7,7 @@ import { Text } from "./text";
 type Props = {
 	label: string;
 	onPress: () => void;
-	variant?: "primary" | "accent" | "secondary" | "danger";
+	variant?: "primary" | "accent" | "soft" | "secondary" | "danger";
 	disabled?: boolean;
 	/** While loading the button shows a spinner and ignores taps, so a payment cannot be sent twice. */
 	loading?: boolean;
@@ -27,6 +27,7 @@ export function Button({
 	const look = {
 		primary: { bg: colors.text, fg: colors.background, border: colors.text },
 		accent: { bg: colors.accent, fg: colors.onAccent, border: colors.accent },
+		soft: { bg: colors.fillSoft, fg: colors.text, border: colors.fillSoft },
 		secondary: { bg: "transparent", fg: colors.text, border: colors.hairline },
 		danger: { bg: colors.danger, fg: "#FFFFFF", border: colors.danger },
 	}[variant];
@@ -43,8 +44,9 @@ export function Button({
 					backgroundColor: look.bg,
 					borderColor: look.border,
 					borderRadius: radius.lg,
-					opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
+					opacity: disabled ? 0.4 : 1,
 				},
+				!off && pressed && { transform: [{ scale: 0.96 }] },
 			]}
 		>
 			{loading ? (
@@ -52,7 +54,7 @@ export function Button({
 			) : (
 				<View style={styles.row}>
 					{icon ? <Icon name={icon} size={20} /> : null}
-					<Text weight={600} style={{ color: look.fg }}>
+					<Text weight={500} style={{ color: look.fg }}>
 						{label}
 					</Text>
 				</View>

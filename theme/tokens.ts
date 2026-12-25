@@ -4,6 +4,10 @@ export type Scheme = "light" | "dark";
 
 export type Colors = {
 	background: string;
+	/** Page background used by marketing style screens such as Welcome. */
+	backgroundSoft: string;
+	/** Fill of the soft button. */
+	fillSoft: string;
 	surface: string;
 	surfaceSubtle: string;
 	text: string;
@@ -27,6 +31,8 @@ const shared = {
 export const colors: Record<Scheme, Colors> = {
 	light: {
 		background: "#FFFFFF",
+		backgroundSoft: "#F4F4F1",
+		fillSoft: "#E2E2DD",
 		surface: "#FFFFFF",
 		surfaceSubtle: "#F1F1ED",
 		text: "#0B0B0C",
@@ -36,6 +42,8 @@ export const colors: Record<Scheme, Colors> = {
 	},
 	dark: {
 		background: "#0B0B0C",
+		backgroundSoft: "#0B0B0C",
+		fillSoft: "#2B2B2E",
 		surface: "#171719",
 		surfaceSubtle: "#242427",
 		text: "#F6F6F3",
@@ -57,7 +65,7 @@ export const radius = {
 /* @info - Spacing steps are multiples of 4: space[1] is 4, space[4] is 16. */
 export const space = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48] as const;
 
-export const textSizes = [12, 14, 16, 18, 20, 22, 24, 26, 28, 34] as const;
+export const textSizes = [12, 14, 16, 18, 20, 22, 24, 26, 28, 32, 34] as const;
 
 export type Theme = {
 	scheme: Scheme;
