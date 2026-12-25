@@ -71,6 +71,7 @@ Not verified, so do not read this as covered:
   compared in their own changes.
 - The inactivity logout (5 minutes) is covered by timer unit tests, not waited out on the device.
 - The offline banner is covered by unit tests only. Airplane mode was not toggled on the emulator.
-- One run of the suite once failed in the Sheet test and then passed 7 runs in a row. Cause not confirmed, probably a
-  cold cache timeout.
+- The Sheet test once failed with a timeout. Cause found: under machine load it is the first test to load `Modal` and
+  exceeded Jest's 5 second default (2 of 4 concurrent cold runs failed). Fixed with `testTimeout` of 20000 in the Jest
+  config, then 6 of 6 concurrent cold runs passed. No assertion was changed.
 - Dark and light were checked in the gallery, the native yellow splash is still unverified (needs a build).
