@@ -10,7 +10,7 @@ export default function Home() {
 				{ label: "Receive", to: "/receive" },
 				{ label: "Airtime", to: "/airtime" },
 				{ label: "Electricity", to: "/electricity" },
-				{ label: "History", to: "/history" },
+				{ label: "Activity", to: "/activity" },
 			]}
 		/>
 	);

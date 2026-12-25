@@ -5,7 +5,7 @@ export default function Screen() {
 		<Placeholder
 			title="Create your PIN"
 			note="4 digits, confirm, block easy PINs"
-			actions={[{ label: "Continue", to: "/biometrics" }]}
+			actions={[{ label: "Continue", to: "/pin-confirm" }]}
 		/>
 	);
 }

@@ -1,5 +1,5 @@
 import { Placeholder } from "../../components/placeholder";
 
 export default function Screen() {
-	return <Placeholder title="History" note="Filter money in or out" />;
+	return <Placeholder title="All activity" note="Filter money in or out" />;
 }

@@ -5,7 +5,7 @@ export default function Screen() {
 		<Placeholder
 			title="Enter the code"
 			note="6 digits, 5-minute expiry, 3 attempts, resend"
-			actions={[{ label: "Verify", to: "/details" }]}
+			actions={[{ label: "Verify", to: "/identity" }]}
 		/>
 	);
 }
