@@ -13,13 +13,15 @@ The only status board. One row per finished task, newest first.
 
 ## In Progress
 
-| Change       | Status                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `foundation` | Built and pushed. Waiting for your review, then archive. Task 6.1 (remove the placeholder) rolls into the features |
+| Change           | Status                                                       |
+| ---------------- | ------------------------------------------------------------ |
+| `splash-welcome` | Spec written in `openspec/changes/splash-welcome/`, building |
 
 ## Backlog
 
 Each item is one OpenSpec change, in build order.
+
+Known gap from foundation: `Screen` has no header with back action and no keyboard avoidance, which the `ui-primitives` spec requires. Fix it in `sign-up`, the first change with forms. Placeholders are removed by the feature that replaces each screen.
 
 1. `splash-welcome`: Welcome screen (splash is done)
 2. `sign-up`: Phone, Code, Identity check, Set PIN, Confirm PIN, Ready
