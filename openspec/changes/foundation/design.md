@@ -2,7 +2,7 @@
 
 ## Context
 
-The app today has Expo Router, a stub in-memory session (`lib/session.tsx`), a placeholder component with inline styles, and the animated splash. There is no theme, store, API layer or test runner. Canvas tokens were measured from HomeLight, HomeDark, Pin and TabBar: ink `#0B0B0C`, yellow `#FDCB05`, danger `#D92D3A`, success `#118A4E`, info `#3B82F6`, dark surfaces `#171719`, `#242427`, `#252528`, radii 6/12/22/28/32/36, text sizes 12 to 34, Geologica 400 to 800. See proposal.md for motivation.
+The app today has Expo Router, a stub in-memory session (`lib/session.tsx`), a placeholder component with inline styles, and the animated splash. There is no theme, store, API layer or test runner. Canvas tokens were measured from HomeLight, HomeDark, Pin and TabBar: ink `#0B0B0C`, yellow `#FDCB05`, danger `#D92D3A`, success `#118A4E`, info `#3B82F6`, dark surfaces `#171719`, `#242427`, `#252528`, radii 6/12/22/28/32/36, text sizes 12 to 34, Satoshi. See proposal.md for motivation.
 
 ## Goals / Non-Goals
 

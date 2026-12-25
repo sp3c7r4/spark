@@ -9,7 +9,7 @@ type Props = TextProps & {
 	align?: TextStyle["textAlign"];
 };
 
-/* @info - All app text goes through here so it gets the theme colour and Geologica. Money and codes use tabular numbers so digits line up. */
+/* @info - All app text goes through here so it gets the theme colour and Satoshi. Money and codes use tabular numbers so digits line up. */
 export function Text({
 	size = 16,
 	weight = 400,

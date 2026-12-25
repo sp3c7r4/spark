@@ -11,7 +11,7 @@
 - [ ] 2.1 Add `theme/tokens.ts` with light and dark colours, radii, spacing and type scale, and a test for token values (AC2)
 - [ ] 2.2 Add the settings store with persisted `themeMode`, `balanceHidden` and `biometricsEnabled` (AC1, AC4)
 - [ ] 2.3 Add `ThemeProvider` and `useTheme()` with System, Light and Dark and live device changes (AC1)
-- [ ] 2.4 Load Geologica weights 400 to 800 with a system fallback
+- [ ] 2.4 Load Satoshi weights 400, 500, 700 and 900 (600 uses Bold, 800 uses Black) from git-ignored files, with a system fallback
 - [ ] 2.5 Gate the root layout on fonts and settings hydration while the native splash stays up
 
 ## 3. API service

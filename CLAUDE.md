@@ -14,7 +14,7 @@
 - Tests use `jest-expo` with React Native Testing Library.
 - Inactivity logout is 5 minutes.
 - Icons are the SVGs from the design canvas, not an icon library.
-- The font is Satoshi. Geologica is a temporary stand-in until the Satoshi files are added.
+- The font is Satoshi (files are git-ignored because of its licence, see `docs/FONTS.md`).
 - This repo (`github.com/sp3c7r4/spark`) is the mobile app only. Backend and infra live elsewhere.
 
 ## Open questions (not decisions)
@@ -23,5 +23,3 @@
 - Dark splash variant: the canvas has one, the app ships the yellow one only.
 - Missing from the canvas: Details screen, Biometrics screen, BVN partial and failed states, OTP resend and lockout,
   global loading, error and offline states.
-- Satoshi font files: the user must download them from Fontshare and confirm the licence allows keeping them in this public
-  repo.

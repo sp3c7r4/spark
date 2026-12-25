@@ -3,7 +3,6 @@
 	"version": "1.0.0",
 	"main": "expo-router/entry",
 	"dependencies": {
-		"@expo-google-fonts/geologica": "^0.4.2",
 		"@react-native-async-storage/async-storage": "2.2.0",
 		"@react-native-community/netinfo": "12.0.1",
 		"@types/jest": "30.0.0",
@@ -54,6 +53,9 @@
 		],
 		"setupFiles": [
 			"<rootDir>/jest.setup.ts"
-		]
+		],
+		"moduleNameMapper": {
+			"\\.ttf$": "<rootDir>/test/font-stub.js"
+		}
 	}
 }

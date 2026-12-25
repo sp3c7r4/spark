@@ -6,7 +6,7 @@ Every Spark screen in the design canvas (about 80 boards, light and dark) depend
 
 ## What Changes
 
-- Add a theme system with three user choices (System, Light, Dark), tokens taken from the canvas, and the Geologica typeface.
+- Add a theme system with three user choices (System, Light, Dark), tokens taken from the canvas, and the Satoshi typeface.
 - Add shared UI primitives used across features: screen scaffold, button, text field, PIN pad, bottom sheet, list row, status chip.
 - Add money handling in whole kobo with one display format.
 - Add Zustand stores for session and settings, with persistence and inactivity logout.
@@ -31,6 +31,6 @@ None. The existing splash screen is unchanged in behaviour.
 ## Impact
 
 - New code under `components/ui`, `theme`, `lib/money`, `stores`, `services/api`.
-- New dependencies: Zustand, AsyncStorage, expo-secure-store, the Geologica font package, NetInfo.
+- New dependencies: Zustand, AsyncStorage, expo-secure-store, the Satoshi font files (git-ignored, ITF Free Font License), NetInfo.
 - Every later feature change imports from these modules; none re-implements them.
 - Out of scope: any feature screen, real backend calls, push notifications, biometrics hardware.

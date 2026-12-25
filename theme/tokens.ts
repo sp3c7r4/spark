@@ -64,6 +64,6 @@ export type Theme = {
 	colors: Colors;
 	radius: typeof radius;
 	space: typeof space;
-	/** Geologica family for a weight, or undefined (system font) if it failed to load. */
+	/** Satoshi family for a weight, or undefined (system font) if it failed to load. */
 	font: (weight: 400 | 500 | 600 | 700 | 800) => string | undefined;
 };

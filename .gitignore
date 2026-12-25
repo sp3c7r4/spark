@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Satoshi font files: the ITF Free Font License forbids publishing them in a public repo. See docs/FONTS.md.
+assets/fonts/

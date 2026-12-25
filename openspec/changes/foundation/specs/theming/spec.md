@@ -36,14 +36,14 @@ The app SHALL expose named colour tokens for both themes. Screens SHALL use toke
 - **THEN** it receives `#FDCB05`
 
 ### Requirement: Typography
-The app SHALL use the Geologica typeface in weights 400, 500, 600, 700 and 800, with a system sans-serif fallback. Text sizes SHALL come from a fixed scale of 12, 14, 16, 18, 20, 22, 24, 26, 28 and 34. Text SHALL respect the device font scale up to a limit that keeps screens usable.
+The app SHALL use the Satoshi typeface (static weights 400, 500, 700 and 900, with 600 shown as 700 and 800 as 900), with a system sans-serif fallback. Text sizes SHALL come from a fixed scale of 12, 14, 16, 18, 20, 22, 24, 26, 28 and 34. Text SHALL respect the device font scale up to a limit that keeps screens usable.
 
 #### Scenario: Font is ready before first screen
 - **WHEN** the app starts
 - **THEN** fonts are loaded before the first themed screen is shown, and the splash screen is not interrupted
 
 #### Scenario: Font fails to load
-- **WHEN** the Geologica font cannot be loaded
+- **WHEN** the Satoshi font cannot be loaded
 - **THEN** the app falls back to the system sans-serif and remains usable
 
 ### Requirement: Shape and spacing tokens
