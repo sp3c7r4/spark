@@ -5,6 +5,10 @@ import { Button } from "../../components/ui/button";
 import { Icon } from "../../components/ui/icon";
 import { type IconName, icons } from "../../components/ui/icons";
 import { PinPad } from "../../components/ui/pin-pad";
+import { Row } from "../../components/ui/row";
+import { Sheet } from "../../components/ui/sheet";
+import { Skeleton } from "../../components/ui/skeleton";
+import { EmptyView, ErrorView } from "../../components/ui/state-views";
 import { StatusChip } from "../../components/ui/status-chip";
 import { Text } from "../../components/ui/text";
 import { TextField } from "../../components/ui/text-field";
@@ -18,6 +22,7 @@ export default function Gallery() {
 	const mode = useSettings((s) => s.themeMode);
 	const setMode = useSettings((s) => s.setThemeMode);
 	const [text, setText] = useState("");
+	const [sheet, setSheet] = useState(false);
 	const next =
 		mode === "system" ? "light" : mode === "light" ? "dark" : "system";
 	return (
@@ -66,6 +71,40 @@ export default function Gallery() {
 				message="No connection. Check your internet and try again."
 			/>
 			<Banner message="Your payment is pending. Do not send it again." />
+			<View>
+				<Row
+					title="Transfer limit"
+					subtitle="₦500,000.00 per day"
+					icon="gauge"
+					onPress={() => {}}
+				/>
+				<Row title="Version" trailing="1.0.0" icon="help-circle" />
+			</View>
+			<View style={styles.buttons}>
+				<Skeleton height={20} width="60%" />
+				<Skeleton height={56} />
+			</View>
+			<EmptyView
+				title="No transactions yet"
+				note="Money you send or receive shows up here."
+			/>
+			<ErrorView
+				message="No connection. Check your internet and try again."
+				onRetry={() => {}}
+			/>
+			<Button
+				label="Open sheet"
+				variant="secondary"
+				onPress={() => setSheet(true)}
+			/>
+			<Sheet
+				visible={sheet}
+				title="Approve payment"
+				onClose={() => setSheet(false)}
+			>
+				<Text>Send {formatKobo(500000)} to Ada Obi?</Text>
+				<Button label="Approve" onPress={() => setSheet(false)} />
+			</Sheet>
 			<PinPad onChange={() => {}} onComplete={() => {}} />
 			<View style={styles.icons}>
 				{(Object.keys(icons) as IconName[]).map((name) => (

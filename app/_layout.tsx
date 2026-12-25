@@ -1,7 +1,7 @@
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "../stores/session";
 import { useSettingsHydrated } from "../stores/settings";
 import { fontAssets, ThemeProvider } from "../theme";
@@ -11,6 +11,15 @@ SplashScreen.preventAutoHideAsync();
 
 function Routes() {
 	const signedIn = useSession((s) => s.status === "signed-in");
+	const router = useRouter();
+	const wasSignedIn = useRef(false);
+
+	/* @info - When a session ends, go to Log in on purpose. The router's own fallback after a guard flips is not predictable, and Log in is where the reason is shown. */
+	useEffect(() => {
+		if (wasSignedIn.current && !signedIn) router.replace("/login");
+		wasSignedIn.current = signedIn;
+	}, [signedIn, router]);
+
 	return (
 		<Stack screenOptions={{ headerShown: false }}>
 			<Stack.Protected guard={!signedIn}>
