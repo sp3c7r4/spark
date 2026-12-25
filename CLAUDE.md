@@ -13,6 +13,10 @@
   `Co-Authored-By` lines, and commit with the GitHub noreply identity.
 - Tests use `jest-expo` with React Native Testing Library.
 - Inactivity logout is 5 minutes.
+- Sign-up is one route per step: `/phone`, `/otp`, `/identity`, `/pin` (create and confirm are two stages of one screen,
+  so `/pin-confirm` is gone) and `/ready` (inside the signed-in group). `expo-clipboard` is approved for Copy.
+- OTP: 6 digits, resend after 60 seconds, the first send plus 3 resends, 5 wrong codes lock for 15 minutes.
+  BVN: 3 failed checks lock for 15 minutes. A BVN or code failure shows a plain message and never raw server text.
 - Icons are the SVGs from the design canvas, not an icon library.
 - The font is Satoshi (files are git-ignored because of its licence, see `docs/FONTS.md`).
 - This repo (`github.com/sp3c7r4/spark`) is the mobile app only. Backend and infra live elsewhere.
@@ -21,5 +25,4 @@
 
 - App display name, Android package id and iOS bundle id (name is currently "Spark").
 - Dark splash variant: the canvas has one, the app ships the yellow one only.
-- Missing from the canvas: Details screen, Biometrics screen, BVN partial and failed states, OTP resend and lockout,
-  global loading, error and offline states.
+- Missing from the canvas: Details screen, Biometrics screen, global loading, error and offline states.

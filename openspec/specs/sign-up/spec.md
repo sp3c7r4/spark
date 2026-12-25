@@ -1,13 +1,12 @@
 # sign-up Specification
 
 ## Purpose
-
 Defines how a new user creates a Spark account: phone number, code, identity check, PIN, and the ready screen.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Five steps in order
-Sign-up SHALL have five steps: phone number, code, identity check, set PIN, and ready. Each step except the last SHALL show "n of 5" and a back button that goes to the step before it. Back from the first step SHALL return to Welcome.
+Sign-up SHALL have five steps: phone number, code, identity check, set PIN, and ready. Each step SHALL show "n of 5", and every step except the last SHALL have a back button that goes to the step before it. Back from the first step SHALL return to Welcome.
 
 #### Scenario: Step labels
 - **WHEN** the user is on the code step
@@ -18,7 +17,7 @@ Sign-up SHALL have five steps: phone number, code, identity check, set PIN, and 
 - **THEN** the phone number they entered is still filled in
 
 ### Requirement: Phone number
-The phone step SHALL ask "What's your phone number?" with a field prefixed "+234" and a checkbox "I agree to the Terms and Privacy Notice". The field SHALL accept a Nigerian mobile number with or without a leading 0, show it grouped as 3, 3 and 4 digits, and accept no more than 10 digits after the prefix. "Send code" SHALL be disabled until the number is valid and the checkbox is ticked. Sending SHALL request a code from the API and then open the code step.
+The phone step SHALL ask "What’s your phone number?" with a field prefixed "+234" and a checkbox "I agree to the Terms and Privacy Notice". The field SHALL accept a Nigerian mobile number with or without a leading 0, show it grouped as 3, 3 and 4 digits, and accept no more than 10 digits after the prefix. "Send code" SHALL be disabled until the number is valid and the checkbox is ticked. Sending SHALL request a code from the API and then open the code step.
 
 #### Scenario: Leading zero
 - **WHEN** the user types 08035550142
@@ -41,7 +40,7 @@ The phone step SHALL ask "What's your phone number?" with a field prefixed "+234
 - **THEN** the user stays on the phone step and sees the plain message for that failure above the button
 
 ### Requirement: Verification code
-The code step SHALL show "Enter the code" and "Sent to 0803 555 0142" (the number as entered), six cells filled from one hidden numeric input that offers the one-time-code autofill, and a Continue button that is enabled only with six digits. A wrong code SHALL show "That code isn't right. Check it and try again." and clear the cells.
+The code step SHALL show "Enter the code" and "Sent to 0803 555 0142" (the number as entered), six cells filled from one hidden numeric input that offers the one-time-code autofill, and a Continue button that is enabled only with six digits. A wrong code SHALL show "That code isn’t right. Check it and try again." and clear the cells.
 
 #### Scenario: Cells follow the input
 - **WHEN** the user types 482
@@ -79,7 +78,7 @@ The code step SHALL show "Resend code in 0:42" counting down from 60 seconds, an
 - **THEN** the step says to try again in the number of minutes given, and Continue stays disabled
 
 ### Requirement: Identity check
-The identity step SHALL show "Confirm it's you", the line "We'll get your name from your BVN. It doesn't let us see or touch your other bank accounts.", a BVN field of 11 digits with the hint "Don't know it? Dial *565*0# from the number linked to your BVN.", a date of birth field shown as DD / MM / YYYY, and a checkbox "I agree to Spark using my BVN to get my details". The BVN SHALL be sent once and SHALL NOT be kept by the app after the request.
+The identity step SHALL show "Confirm it’s you", the line "We’ll get your name from your BVN. It doesn’t let us see or touch your other bank accounts.", a BVN field of 11 digits with the hint "Don’t know it? Dial *565*0# from the number linked to your BVN.", a date of birth field shown as DD / MM / YYYY, and a checkbox "I agree to Spark using my BVN to get my details". The BVN SHALL be sent once and SHALL NOT be kept by the app after the request.
 
 #### Scenario: Date mask
 - **WHEN** the user types 12041995
@@ -113,14 +112,14 @@ The identity step SHALL show "Confirm it's you", the line "We'll get your name f
 - **THEN** the step says to try again later and the button is disabled
 
 ### Requirement: Set PIN
-The PIN step SHALL show "Set your PIN" and "You'll use these 4 digits to log in and approve payments." with four dots and a keypad. After four digits it SHALL pause for 280 milliseconds so the last dot is seen, then move to "Enter it once more".
+The PIN step SHALL show "Set your PIN" and "You’ll use these 4 digits to log in and approve payments." with four dots and a keypad. After four digits it SHALL pause for 280 milliseconds so the last dot is seen, then move to "Enter it once more".
 
 #### Scenario: Pause and confirm
 - **WHEN** the user enters a fourth digit of an acceptable PIN
 - **THEN** after 280 milliseconds the heading changes to "Enter it once more" and the dots are empty
 
 ### Requirement: PIN rules
-A PIN of four equal digits or four digits in a straight run up or down (such as 1234 or 9876) SHALL be refused with "That's too easy to guess. Try another." and the dots cleared. If the second entry differs, the step SHALL return to "Set your PIN" with "Those didn't match. Set your PIN again."
+A PIN of four equal digits or four digits in a straight run up or down (such as 1234 or 9876) SHALL be refused with "That’s too easy to guess. Try another." and the dots cleared. If the second entry differs, the step SHALL return to "Set your PIN" with "Those didn’t match. Set your PIN again."
 
 #### Scenario: Weak PIN
 - **WHEN** the user enters 1111, 1234 or 4321
@@ -131,22 +130,29 @@ A PIN of four equal digits or four digits in a straight run up or down (such as 
 - **THEN** the step returns to "Set your PIN" with the mismatch message and nothing is sent to the API
 
 ### Requirement: Account creation
-When both PIN entries match, the account SHALL be created with the PIN and the verified-phone token, and the user SHALL be signed in and taken to the ready step. The request SHALL carry one idempotency key for the screen, and neither PIN entry SHALL be held after the request is sent.
+When both PIN entries match, the account SHALL be created with the PIN and the verified-phone token, and the user SHALL be signed in and taken to the ready step. The request SHALL carry one idempotency key for the screen.
 
 #### Scenario: Match
 - **WHEN** both entries are 2705
 - **THEN** one create account request is sent with the PIN and the verified-phone token
 
+### Requirement: PIN lifetime
+Once the account request has finished, accepted or refused, neither PIN entry SHALL be held. If it ends in a timeout, a network failure, or the service being unavailable or failing in an unknown way, the confirmed PIN SHALL be kept in the memory of that screen only, so Try again can send the same request, and SHALL be dropped when the request succeeds, is refused, or the screen closes.
+
 #### Scenario: Request times out
 - **WHEN** the create account request times out
-- **THEN** the step says the account may already be created, offers Try again, and Try again sends the same idempotency key so a second account is not made
+- **THEN** the step says the account may already be created, offers Try again, and Try again sends the same idempotency key and PIN so a second account is not made
+
+#### Scenario: Request refused
+- **WHEN** the API refuses the request
+- **THEN** the PIN is dropped and the step shows the plain message, with Start again if the sign-up has expired
 
 #### Scenario: PIN not kept
-- **WHEN** the request is sent, or the screen closes
-- **THEN** neither entry is held in any state, route parameter, log or storage
+- **WHEN** the request succeeds or is refused, or the screen closes
+- **THEN** neither entry is held in any state, route parameter, log or storage, and at no time is a PIN written to storage, put in a route or logged
 
 ### Requirement: Ready
-The ready step SHALL show "You're in, {first name}", "This is your Spark account. Share it to get paid.", and a yellow card with the account number grouped 3, 3 and 4, the bank and the account name, loaded from the API. "Go to Home" SHALL open Home. The ready step SHALL have no back button, because the account already exists.
+The ready step SHALL show "You’re in, {first name}", "This is your Spark account. Share it to get paid.", and a yellow card with the account number grouped 3, 3 and 4, the bank and the account name, loaded from the API. "Go to Home" SHALL open Home. The ready step SHALL have no back button, because the account already exists.
 
 #### Scenario: Details shown
 - **WHEN** the ready step opens
@@ -175,7 +181,7 @@ Opening the code, identity or PIN step, for example from a deep link, without fi
 - **THEN** the phone step opens
 
 ### Requirement: Sensitive data
-A code, BVN or PIN SHALL NOT be logged, written to storage, put in a route or URL, sent anywhere except the one request that needs it, or sent to the AI chat. Each SHALL be held only in the state of the screen that collects it, and cleared once the request is sent. The sign-up progress SHALL NOT be persisted.
+A code, BVN or PIN SHALL NOT be logged, written to storage, put in a route or URL, sent anywhere except the one request that needs it, or sent to the AI chat. Each SHALL be held only in the memory of the screen that collects it, and cleared once the request has finished, with the one exception of the PIN kept for a retry after a timeout, network failure, or an unavailable or unknown failure. The sign-up progress SHALL NOT be persisted.
 
 #### Scenario: Restart
 - **WHEN** the app is closed mid sign-up and opened again

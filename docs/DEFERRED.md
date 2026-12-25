@@ -13,6 +13,8 @@ Device checks the user chose to skip until the app is feature complete. Each row
 | 2026-12-25 | The offline banner on the device                                      | `foundation`     | Airplane mode while signed in                              |
 | 2026-12-25 | The native yellow splash                                              | `foundation`     | Needs a development build                                  |
 | 2026-12-25 | `eas build --local` with the Satoshi files                            | `foundation`     | Needs an EAS login, ask first                              |
+| 2026-12-25 | SMS code autofill (one-time-code) on a real phone                     | `sign-up`        | Not testable in Expo Go on the emulator                    |
+| 2026-12-25 | Keyboard with the pinned footer on a small real phone                 | `sign-up`        | Checked on the emulator only                               |
 
 Unit tests for the reduce motion and failed image cases already exist and pass. Only the device runs are deferred.
 

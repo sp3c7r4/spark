@@ -47,3 +47,10 @@ The app SHALL provide PIN dots that show how many digits are entered without sho
 #### Scenario: Count only
 - **WHEN** three digits are entered
 - **THEN** three dots are filled and the digits are not rendered as text anywhere
+
+### Requirement: Disabled primary look
+A disabled primary or accent button SHALL be drawn with the soft fill and muted text instead of fading, as on the sign-up boards.
+
+#### Scenario: Disabled accent button
+- **WHEN** an accent button is disabled
+- **THEN** it uses the soft button fill and muted text colour
