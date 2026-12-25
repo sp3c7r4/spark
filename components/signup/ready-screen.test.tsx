@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import * as Clipboard from "expo-clipboard";
-import { Share } from "react-native";
+import { Animated, Share } from "react-native";
 import { ApiError } from "../../services/api/errors";
 import { createMockApi } from "../../services/api/mock";
 import { useSession } from "../../stores/session";
@@ -25,6 +25,14 @@ jest.mock("../../services/api", () => ({
 }));
 
 beforeEach(() => {
+	// An animation ends at once in tests, so the confetti is held open here.
+	jest.spyOn(Animated, "timing").mockImplementation(
+		() =>
+			({
+				start: () => undefined,
+				stop: () => undefined,
+			}) as unknown as Animated.CompositeAnimation,
+	);
 	mockClient = createMockApi({ delayMs: 0 });
 	useSession.setState({
 		status: "signed-in",
@@ -39,8 +47,37 @@ beforeEach(() => {
 	(Clipboard.setStringAsync as jest.Mock).mockClear();
 });
 
+afterEach(() => {
+	jest.restoreAllMocks();
+});
+
 describe("ReadyScreen", () => {
+	it("throws confetti over the card, in front of it, once the account is shown", async () => {
+		await renderThemed(<ReadyScreen />);
+		expect(
+			screen.queryByTestId("confetti", { includeHiddenElements: true }),
+		).toBeNull();
+		expect(
+			await screen.findByTestId("confetti", { includeHiddenElements: true }),
+		).toBeTruthy();
+		// The burst comes after the card in the tree, so it paints on top.
+		const tree = JSON.stringify(screen.toJSON());
+		expect(tree.indexOf('"testID":"confetti"')).toBeGreaterThan(
+			tree.indexOf("Account details"),
+		);
+	});
+
+	it("has no confetti when the account could not be loaded", async () => {
+		mockClient.controls.failNext = new ApiError("network");
+		await renderThemed(<ReadyScreen />);
+		await screen.findByText(/No connection/);
+		expect(
+			screen.queryByTestId("confetti", { includeHiddenElements: true }),
+		).toBeNull();
+	});
+
 	it("greets the user by first name and loads the account details", async () => {
+		mockClient = createMockApi({ delayMs: 150 });
 		await renderThemed(<ReadyScreen />);
 		expect(screen.getByText("You’re in, Satar")).toBeTruthy();
 		expect(

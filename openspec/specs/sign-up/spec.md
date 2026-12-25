@@ -197,3 +197,14 @@ Sign-up screens SHALL use theme tokens in both themes, with the soft page backgr
 #### Scenario: Keyboard
 - **WHEN** the keyboard opens on the identity step on a small screen
 - **THEN** the focused field and Check my details are both visible or reachable by scrolling
+
+### Requirement: Ready celebration
+When the account details have loaded, the Ready screen SHALL throw one burst of confetti that falls over the screen in front of the account card, ignores touches, is hidden from screen readers, and removes itself when it ends. It SHALL NOT play while reduce motion is on or not yet known, and not when the details failed to load. This addition is not on the Ready board.
+
+#### Scenario: Burst after the details load
+- **WHEN** the account details have loaded
+- **THEN** confetti falls over the card and then disappears
+
+#### Scenario: Reduce motion
+- **WHEN** the device has reduce motion on
+- **THEN** no confetti is shown

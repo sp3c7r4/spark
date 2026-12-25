@@ -6,6 +6,7 @@ import type { AccountDetails } from "../../services/api";
 import { getApi } from "../../services/api";
 import { useSession } from "../../stores/session";
 import { Button } from "../ui/button";
+import { Confetti } from "../ui/confetti";
 import { Screen } from "../ui/screen";
 import { ScreenTitle } from "../ui/screen-title";
 import { ErrorView, LoadingView } from "../ui/state-views";
@@ -78,6 +79,8 @@ export function ReadyScreen() {
 					/>
 				) : null}
 			</View>
+			{/* @info - Last, so the burst paints over the card and not behind it. */}
+			{load.state === "ready" ? <Confetti /> : null}
 		</Screen>
 	);
 }
