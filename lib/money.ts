@@ -23,13 +23,15 @@ export function splitKobo(kobo: number): { whole: string; fraction: string } {
 	return { whole: group(Math.trunc(abs / 100)), fraction: `.${fraction}` };
 }
 
-export function formatKobo(kobo: number): string {
+/* @info - `compact` drops ".00" so round amounts read as ₦25,000, as the Home and Notifications boards show them. */
+export function formatKobo(kobo: number, compact = false): string {
 	const { whole, fraction } = splitKobo(kobo);
-	return `${kobo < 0 ? "-" : ""}₦${whole}${fraction}`;
+	const pence = compact && fraction === ".00" ? "" : fraction;
+	return `${kobo < 0 ? "-" : ""}₦${whole}${pence}`;
 }
 
-export function formatSignedKobo(kobo: number): string {
-	const text = formatKobo(Math.abs(kobo));
+export function formatSignedKobo(kobo: number, compact = false): string {
+	const text = formatKobo(Math.abs(kobo), compact);
 	if (kobo > 0) return `+${text}`;
 	return kobo < 0 ? `-${text}` : text;
 }

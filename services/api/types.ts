@@ -50,6 +50,44 @@ export type CreateAccountRequest = {
 /* @info - The stored token and the PIN go in one request, are never logged, and are never echoed in an error. */
 export type UnlockRequest = { token: string; pin: string };
 
+export type ActivityKind =
+	"received" | "sent" | "airtime" | "data" | "electricity";
+
+/* @info - One line of the account's history. `amountKobo` is signed: positive is money in. */
+export type ActivityItem = {
+	id: string;
+	kind: ActivityKind;
+	/** Who or what: a person, "MTN airtime", "Ikeja Electric". */
+	name: string;
+	/** Free text the sender wrote, or the phone or meter the payment was for. */
+	note?: string;
+	amountKobo: number;
+	balanceAfterKobo: number;
+	status: PaymentStatus;
+	/** ISO time. */
+	createdAt: string;
+};
+
+export type NotificationKind =
+	"received" | "sent" | "failed" | "security" | "token" | "limit" | "welcome";
+
+/* @info - Where a notification opens. A fixed set, so a server cannot send the app somewhere it does not know. */
+export type NotificationTarget =
+	{ to: "transaction"; id: string } | { to: "receive" } | { to: "settings" };
+
+export type AppNotification = {
+	id: string;
+	kind: NotificationKind;
+	/** The person involved, for the initials avatar. */
+	name?: string;
+	title: string;
+	body: string;
+	/** ISO time. */
+	createdAt: string;
+	read: boolean;
+	target: NotificationTarget;
+};
+
 export interface ApiClient {
 	auth: {
 		/** `phone` is E.164, for example `+2348035550142`. */
@@ -68,6 +106,15 @@ export interface ApiClient {
 		getProfile(): Promise<Profile>;
 		getBalance(): Promise<Balance>;
 		getDetails(): Promise<AccountDetails>;
+		/** Newest first. */
+		getActivity(options?: { limit?: number }): Promise<ActivityItem[]>;
+	};
+	notifications: {
+		/** Newest first. */
+		list(): Promise<AppNotification[]>;
+		/** Safe to repeat. */
+		markRead(id: string): Promise<void>;
+		markAllRead(): Promise<void>;
 	};
 	payments: {
 		transfer(request: TransferRequest): Promise<PaymentResult>;

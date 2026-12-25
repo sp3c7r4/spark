@@ -12,6 +12,7 @@ import {
 	setName,
 	setToken,
 } from "../services/auth-storage";
+import { useNotifications } from "./notifications";
 
 export type SessionStatus = "signed-out" | "locked" | "signed-in";
 export type EndReason = "user" | "inactivity" | "unauthorized";
@@ -58,6 +59,7 @@ export const useSession = create<SessionState>()((set, get) => ({
 	},
 	/* @info - Only the user's own Log out forgets the device. Inactivity and an unauthorized reply lock it, so the PIN can bring the user back. */
 	async signOut(reason) {
+		useNotifications.getState().reset();
 		if (reason === "user") {
 			await Promise.all([clearToken(), clearName()]);
 			set({

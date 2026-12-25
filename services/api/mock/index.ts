@@ -6,6 +6,7 @@ import type {
 	PaymentStatus,
 	Profile,
 } from "../types";
+import { seedActivity, seedNotifications } from "./seed";
 
 export type MockOptions = { delayMs?: number };
 
@@ -47,6 +48,8 @@ export function createMockApi(options: MockOptions = {}) {
 	let profile: Profile = { ...baseProfile };
 	const delay = options.delayMs ?? 400;
 	let balance = 24835075;
+	const activity = seedActivity(new Date(), balance);
+	const notes = seedNotifications(new Date());
 	const payments = new Map<string, PaymentStatus>();
 	const controls: MockControls = {
 		failNext: null,
@@ -224,6 +227,26 @@ export function createMockApi(options: MockOptions = {}) {
 			async getDetails() {
 				await enter();
 				return { ...details };
+			},
+			async getActivity({ limit } = {}) {
+				await enter();
+				const count = Math.max(0, Math.floor(limit ?? activity.length));
+				return activity.slice(0, count).map((item) => ({ ...item }));
+			},
+		},
+		notifications: {
+			async list() {
+				await enter();
+				return notes.map((n) => ({ ...n, target: { ...n.target } }));
+			},
+			async markRead(id) {
+				await enter();
+				const note = notes.find((n) => n.id === id);
+				if (note) note.read = true;
+			},
+			async markAllRead() {
+				await enter();
+				for (const note of notes) note.read = true;
 			},
 		},
 		payments: {

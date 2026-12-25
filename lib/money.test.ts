@@ -77,3 +77,13 @@ describe("sanitizeAmountInput", () => {
 		expect(sanitizeAmountInput("0.5")).toBe("0.5");
 	});
 });
+
+describe("compact amounts", () => {
+	it("drops .00 and keeps real pence", () => {
+		expect(formatKobo(2_500_000, true)).toBe("₦25,000");
+		expect(formatKobo(24_835_075, true)).toBe("₦248,350.75");
+		expect(formatSignedKobo(-1_506_000, true)).toBe("-₦15,060");
+		expect(formatSignedKobo(2_500_000, true)).toBe("+₦25,000");
+		expect(formatKobo(2_500_000)).toBe("₦25,000.00");
+	});
+});
