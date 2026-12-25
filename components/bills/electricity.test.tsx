@@ -4,6 +4,7 @@ import { BackHandler, Share } from "react-native";
 import { ApiError } from "../../services/api";
 import { createMockApi } from "../../services/api/mock";
 import type { PayBillRequest } from "../../services/api/types";
+import { useSession } from "../../stores/session";
 import { renderThemed } from "../ui/test-utils";
 import { ElectricityScreen } from "./electricity-screen";
 
@@ -479,6 +480,27 @@ describe("Electricity flow rules", () => {
 			pressBack();
 		});
 		expect(mockRouter.replace).toHaveBeenCalledWith("/");
+	});
+});
+
+describe("Frozen account", () => {
+	it("keeps Continue off and says why", async () => {
+		useSession.setState({
+			...useSession.getInitialState(),
+			status: "signed-in",
+			profile: {
+				firstName: "S",
+				lastName: "S",
+				phone: "0",
+				accountState: "frozen",
+			},
+		});
+		await fill();
+		expect(off()).toBe(true);
+		expect(
+			screen.getByText("Your account is frozen. Unfreeze it in Settings."),
+		).toBeTruthy();
+		useSession.setState(useSession.getInitialState());
 	});
 });
 

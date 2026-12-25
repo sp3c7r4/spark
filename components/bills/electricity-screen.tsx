@@ -17,6 +17,7 @@ import type {
 	Customer,
 	MeterType,
 } from "../../services/api/types";
+import { useSession } from "../../stores/session";
 import { useTheme } from "../../theme";
 import { Button } from "../ui/button";
 import { Icon } from "../ui/icon";
@@ -44,6 +45,7 @@ export function ElectricityScreen() {
 	const { colors } = useTheme();
 	const { state, retry } = useBillsCatalog();
 	const flow = useBillFlow();
+	const frozen = useSession((s) => s.profile?.accountState === "frozen");
 	const [providerId, setProviderId] = useState("ikeja");
 	const [meterType, setMeterType] = useState<MeterType>("prepaid");
 	const [number, setNumber] = useState("");
@@ -108,7 +110,8 @@ export function ElectricityScreen() {
 	if (!provider) return null;
 	const amountKobo = nairaDigitsToKobo(amountDigits);
 	const hint = amountHint(amountKobo, electricity.minKobo, balanceKobo);
-	const ready = lookup.status === "found" && amountKobo > 0 && hint === "ok";
+	const ready =
+		!frozen && lookup.status === "found" && amountKobo > 0 && hint === "ok";
 	const prepaid = meterType === "prepaid";
 	const what = `${provider.name} electricity`;
 	const shownNumber = formatGroups(number);
@@ -162,7 +165,11 @@ export function ElectricityScreen() {
 			testID="electricity"
 			footer={
 				<View style={styles.footer}>
-					{flow.formError ? (
+					{frozen ? (
+						<Text size={14} weight={500} style={{ color: colors.danger }}>
+							Your account is frozen. Unfreeze it in Settings.
+						</Text>
+					) : flow.formError ? (
 						<Text size={14} weight={500} style={{ color: colors.danger }}>
 							{flow.formError}
 						</Text>

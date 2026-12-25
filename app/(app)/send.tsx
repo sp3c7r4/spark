@@ -1,10 +1,5 @@
-import { Placeholder } from "../../components/placeholder";
+import { SendScreen } from "../../components/send/send-screen";
 
-export default function Screen() {
-	return (
-		<Placeholder
-			title="Send money"
-			note="Recipient, amount, review, approve, result"
-		/>
-	);
+export default function Send() {
+	return <SendScreen />;
 }

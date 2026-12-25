@@ -16,6 +16,7 @@ import type {
 	DataPeriod,
 	NetworkId,
 } from "../../services/api/types";
+import { useSession } from "../../stores/session";
 import { useTheme } from "../../theme";
 import { Button } from "../ui/button";
 import { Screen } from "../ui/screen";
@@ -42,6 +43,7 @@ export function AirtimeScreen() {
 	const { colors } = useTheme();
 	const { state, retry } = useBillsCatalog();
 	const flow = useBillFlow();
+	const frozen = useSession((s) => s.profile?.accountState === "frozen");
 	const [tab, setTab] = useState<Tab>("airtime");
 	const [phone, setPhone] = useState("");
 	const [networkId, setNetworkId] = useState<NetworkId>("mtn");
@@ -79,6 +81,7 @@ export function AirtimeScreen() {
 	const hint = amountHint(amountKobo, catalog.airtime.minKobo, balanceKobo);
 	const isData = tab === "data";
 	const ready =
+		!frozen &&
 		phone.length === PHONE_LENGTH &&
 		(isData ? !!plan : amountKobo > 0 && hint === "ok");
 
@@ -151,7 +154,11 @@ export function AirtimeScreen() {
 			testID="airtime"
 			footer={
 				<View style={styles.footer}>
-					{flow.formError ? (
+					{frozen ? (
+						<Text size={14} weight={500} style={{ color: colors.danger }}>
+							Your account is frozen. Unfreeze it in Settings.
+						</Text>
+					) : flow.formError ? (
 						<Text size={14} weight={500} style={{ color: colors.danger }}>
 							{flow.formError}
 						</Text>

@@ -1,10 +1,5 @@
-import { Placeholder } from "../../components/placeholder";
+import { ReceiveScreen } from "../../components/receive/receive-screen";
 
-export default function Screen() {
-	return (
-		<Placeholder
-			title="Receive"
-			note="Account number, bank, name, copy and share"
-		/>
-	);
+export default function Receive() {
+	return <ReceiveScreen />;
 }

@@ -3,6 +3,7 @@ import { BackHandler, Share } from "react-native";
 import { ApiError } from "../../services/api";
 import { createMockApi } from "../../services/api/mock";
 import type { PayBillRequest } from "../../services/api/types";
+import { useSession } from "../../stores/session";
 import { renderThemed } from "../ui/test-utils";
 import { AirtimeScreen } from "./airtime-screen";
 
@@ -551,6 +552,50 @@ describe("Result and receipt", () => {
 		expect((await mockClient.api.account.getBalance()).availableKobo).toBe(
 			24835075 - 100000,
 		);
+	});
+});
+
+describe("Frozen account", () => {
+	it("keeps Continue off and says why, on Airtime and on Data", async () => {
+		useSession.setState({
+			...useSession.getInitialState(),
+			status: "signed-in",
+			profile: {
+				firstName: "S",
+				lastName: "S",
+				phone: "0",
+				accountState: "frozen",
+			},
+		});
+		await open();
+		await type("Phone number", "08035550142");
+		await fireEvent.press(btn("₦1,000"));
+		expect(btn("Continue").props.accessibilityState.disabled).toBe(true);
+		expect(
+			screen.getByText("Your account is frozen. Unfreeze it in Settings."),
+		).toBeTruthy();
+		await fireEvent.press(btn("Data"));
+		await fireEvent.press(btn(/110MB/));
+		expect(btn("Continue").props.accessibilityState.disabled).toBe(true);
+		useSession.setState(useSession.getInitialState());
+	});
+
+	it("lets a payment go on when the account is active", async () => {
+		useSession.setState({
+			...useSession.getInitialState(),
+			status: "signed-in",
+			profile: {
+				firstName: "S",
+				lastName: "S",
+				phone: "0",
+				accountState: "active",
+			},
+		});
+		await open();
+		await type("Phone number", "08035550142");
+		await fireEvent.press(btn("₦1,000"));
+		expect(btn("Continue").props.accessibilityState.disabled).toBe(false);
+		useSession.setState(useSession.getInitialState());
 	});
 });
 
