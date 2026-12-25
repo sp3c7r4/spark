@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Animated, View } from "react-native";
+import { useSession } from "../../stores/session";
 import { useSettings } from "../../stores/settings";
 import { useSignup } from "../../stores/signup";
 import { renderThemed } from "../ui/test-utils";
@@ -17,6 +18,7 @@ jest.mock("expo-router", () => ({
 }));
 
 beforeEach(() => {
+	useSession.setState(useSession.getInitialState());
 	mockPush.mockClear();
 	useSettings.setState({ themeMode: "light" });
 });
@@ -50,12 +52,18 @@ describe("WelcomeScreen", () => {
 		mockOnFocus?.();
 		expect(useSignup.getState().phone).toBeNull();
 	});
-	it("opens the phone screen from Create account and Log in from Log in", async () => {
+	it("opens the phone screen from Create account, and from Log in when nobody is remembered", async () => {
 		await renderThemed(<WelcomeScreen />);
 		await fireEvent.press(
 			screen.getByRole("button", { name: "Create account" }),
 		);
 		expect(mockPush).toHaveBeenLastCalledWith("/phone");
+		await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
+		expect(mockPush).toHaveBeenLastCalledWith("/phone");
+	});
+	it("opens Log in when a user is remembered on this device", async () => {
+		useSession.setState({ status: "locked", firstName: "Satar" });
+		await renderThemed(<WelcomeScreen />);
 		await fireEvent.press(screen.getByRole("button", { name: "Log in" }));
 		expect(mockPush).toHaveBeenLastCalledWith("/login");
 	});

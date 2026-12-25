@@ -10,15 +10,18 @@ import { fontAssets, ThemeProvider } from "../theme";
 SplashScreen.preventAutoHideAsync();
 
 function Routes() {
-	const signedIn = useSession((s) => s.status === "signed-in");
+	const status = useSession((s) => s.status);
+	const signedIn = status === "signed-in";
 	const router = useRouter();
 	const wasSignedIn = useRef(false);
 
-	/* @info - When a session ends, go to Log in on purpose. The router's own fallback after a guard flips is not predictable, and Log in is where the reason is shown. */
+	/* @info - When a session ends, go there on purpose: Log in if the device still remembers the user (locked), Welcome if not. The router's own fallback after a guard flips is not predictable. */
 	useEffect(() => {
-		if (wasSignedIn.current && !signedIn) router.replace("/login");
+		if (wasSignedIn.current && !signedIn) {
+			router.replace(status === "locked" ? "/login" : "/welcome");
+		}
 		wasSignedIn.current = signedIn;
-	}, [signedIn, router]);
+	}, [signedIn, status, router]);
 
 	return (
 		<Stack screenOptions={{ headerShown: false }}>

@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import { SparkWordmark } from "../../components/spark-wordmark";
+import { useSession } from "../../stores/session";
 
 const BRAND_YELLOW = "#FDCB05";
 const HOLD_MS = 900; // pause on the finished logo before moving on
@@ -18,7 +19,13 @@ export default function Splash() {
 
 	useEffect(() => {
 		if (!done) return;
-		const t = setTimeout(() => router.replace("/welcome"), HOLD_MS);
+		const t = setTimeout(
+			() =>
+				router.replace(
+					useSession.getState().status === "locked" ? "/login" : "/welcome",
+				),
+			HOLD_MS,
+		);
 		return () => clearTimeout(t);
 	}, [done, router]);
 

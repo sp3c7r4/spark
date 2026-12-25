@@ -3,6 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSession } from "../../stores/session";
 import { useSignup } from "../../stores/signup";
 import { useTheme } from "../../theme";
 import { SparkWordmark } from "../spark-wordmark";
@@ -12,6 +13,7 @@ import { WelcomeArt } from "./welcome-art";
 
 export function WelcomeScreen() {
 	const router = useRouter();
+	const remembered = useSession((s) => s.status === "locked");
 	const { colors, scheme } = useTheme();
 	const insets = useSafeAreaInsets();
 	/* @info - Focus, not mount: Phone is pushed on top, so Back reaches this same screen without remounting it. */
@@ -59,7 +61,7 @@ export function WelcomeScreen() {
 					<Button
 						label="Log in"
 						variant="soft"
-						onPress={() => router.push("/login")}
+						onPress={() => router.push(remembered ? "/login" : "/phone")}
 					/>
 				</View>
 			</View>
