@@ -11,6 +11,8 @@ import {
 
 type Props = {
 	color: string;
+	/** Bolt colour when it should differ from the letters. */
+	boltColor?: string;
 	width?: number;
 	animate?: boolean;
 	onDone?: () => void;
@@ -26,6 +28,7 @@ const LETTER_SLIDE = 70;
 
 export function SparkWordmark({
 	color,
+	boltColor,
 	width = 228,
 	animate = true,
 	onDone,
@@ -97,7 +100,7 @@ export function SparkWordmark({
 		],
 	});
 
-	const layer = (d: string[], style: object, key: string) => (
+	const layer = (d: string[], style: object, key: string, fill = color) => (
 		<Animated.View key={key} style={[StyleSheet.absoluteFill, style]}>
 			<Svg
 				width={width}
@@ -105,7 +108,7 @@ export function SparkWordmark({
 				viewBox={`0 0 ${VIEWBOX.width} ${VIEWBOX.height}`}
 			>
 				{d.map((p) => (
-					<Path key={p} d={p} fill={color} />
+					<Path key={p} d={p} fill={fill} />
 				))}
 			</Svg>
 		</Animated.View>
@@ -119,7 +122,7 @@ export function SparkWordmark({
 			accessibilityLabel="Spark"
 		>
 			{layer(LEFT_PATHS, slide(LETTER_SLIDE), "left")}
-			{layer([BOLT_PATH], boltStyle, "bolt")}
+			{layer([BOLT_PATH], boltStyle, "bolt", boltColor ?? color)}
 			{layer([RIGHT_PATH], slide(-LETTER_SLIDE), "right")}
 		</View>
 	);
