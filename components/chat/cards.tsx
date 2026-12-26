@@ -22,15 +22,25 @@ export function AssistantLine({ text }: { text: string }) {
 }
 
 /** What the user said, on the right. */
-export function UserBubble({ text, voice }: { text: string; voice: boolean }) {
+export function UserBubble({
+	text,
+	source,
+}: {
+	text: string;
+	source: "text" | "voice" | "photo";
+}) {
 	const { colors } = useTheme();
 	return (
 		<View style={[styles.bubble, { backgroundColor: colors.text }]}>
-			{voice ? (
+			{source !== "text" ? (
 				<View style={styles.voiceRow}>
-					<Icon name="mic" size={14} tint={colors.background} />
+					<Icon
+						name={source === "voice" ? "mic" : "camera"}
+						size={14}
+						tint={colors.background}
+					/>
 					<Text size={14} style={{ color: colors.background, opacity: 0.75 }}>
-						Voice note
+						{source === "voice" ? "Voice note" : "From a photo"}
 					</Text>
 				</View>
 			) : null}

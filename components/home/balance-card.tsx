@@ -27,6 +27,9 @@ type Props = {
 	onToggle: () => void;
 };
 
+/** A small WebP, loaded behind the splash screen (see the root layout) so the card never paints without it. */
+export const BALANCE_ART = require("../../assets/images/balance-card.webp");
+
 export function BalanceCard({
 	availableKobo,
 	accountNumber,
@@ -64,7 +67,8 @@ export function BalanceCard({
 			<Image
 				accessibilityElementsHidden
 				importantForAccessibility="no"
-				source={require("../../assets/images/balance-card.png")}
+				source={BALANCE_ART}
+				fadeDuration={0}
 				resizeMode="stretch"
 				style={[styles.art, { width, height }]}
 			/>

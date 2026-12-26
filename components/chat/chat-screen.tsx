@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
 	BackHandler,
 	Keyboard,
@@ -12,6 +13,7 @@ import { formatAccountNumber } from "../../lib/account";
 import { dateTime, initials } from "../../lib/date";
 import { formatKobo } from "../../lib/money";
 import type { ChatDraft } from "../../services/api/types";
+import { useChatPrefill } from "../../stores/chat-prefill";
 import { useSession } from "../../stores/session";
 import { useTheme } from "../../theme";
 import { PinSheet } from "../bills/pin-sheet";
@@ -29,6 +31,7 @@ import {
 	UserBubble,
 	Waveform,
 } from "./cards";
+import { PhotoSheet } from "./photo-sheet";
 import { type ChatQuote, useChat } from "./use-chat";
 
 const PROMPTS = [
@@ -65,23 +68,26 @@ function viewOf(draft: ChatDraft, quote: ChatQuote) {
 	};
 }
 
-function ListeningTime() {
-	const [seconds, setSeconds] = useState(0);
-	useEffect(() => {
-		const id = setInterval(() => setSeconds((s) => s + 1), 1000);
-		return () => clearInterval(id);
-	}, []);
-	return (
-		<Text size={14} weight={500} style={styles.tabular}>
-			{`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}
-		</Text>
-	);
+function clock(seconds: number) {
+	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 export function ChatScreen() {
 	const { colors, font } = useTheme();
 	const firstName = useSession((s) => s.profile?.firstName ?? "");
+	const router = useRouter();
 	const chat = useChat();
+	const { prefill, blur, canPrefill } = chat;
+	useFocusEffect(
+		useCallback(() => {
+			// Ask again waits, rather than being lost, while a payment is open.
+			if (canPrefill) {
+				const said = useChatPrefill.getState().take();
+				if (said !== null) prefill(said);
+			}
+			return blur;
+		}, [prefill, blur, canPrefill]),
+	);
 	const { flow, stage, outcome, turn } = chat;
 	const [keyboard, setKeyboard] = useState(false);
 
@@ -158,10 +164,19 @@ export function ChatScreen() {
 				<Text weight={500} color="textMuted">
 					Listening
 				</Text>
-				{chat.transcript ? (
-					<Text size={32} weight={500}>
+				{chat.phase === "heard" ? (
+					<Text size={28} weight={500}>
 						{chat.transcript}
 					</Text>
+				) : chat.phase === "unheard" ? (
+					<View style={styles.gap12}>
+						<AssistantLine text="I couldn’t hear that. Try again." />
+						<Button
+							label="Try again"
+							variant="soft"
+							onPress={() => void chat.listen()}
+						/>
+					</View>
 				) : (
 					<Skeleton height={40} />
 				)}
@@ -170,7 +185,7 @@ export function ChatScreen() {
 	} else if (turn) {
 		body = (
 			<View style={styles.gap16}>
-				<UserBubble text={turn.said} voice={turn.voice} />
+				<UserBubble text={turn.said} source={turn.source} />
 				{outcome?.kind === "thinking" ? (
 					<View testID="chat-thinking" style={styles.gap8}>
 						<Skeleton height={28} />
@@ -195,7 +210,13 @@ export function ChatScreen() {
 				) : null}
 				{reviewing && view && quote ? (
 					<>
-						<AssistantLine text="Check the details, then approve." />
+						<AssistantLine
+							text={
+								turn.source === "photo"
+									? "Read from your photo. Check the details."
+									: "Check the details, then approve."
+							}
+						/>
 						<ReviewCard
 							amount={money(quote.amountKobo)}
 							name={view.name}
@@ -270,26 +291,47 @@ export function ChatScreen() {
 					<Icon name="x" size={20} />
 				</Pressable>
 				<Waveform />
-				<ListeningTime />
-				<Pressable
-					accessibilityRole="button"
-					accessibilityLabel="Send recording"
-					accessibilityState={{ disabled: !chat.transcript }}
-					disabled={!chat.transcript}
-					onPress={() => void chat.send(chat.transcript, true)}
-					style={[
-						styles.round,
-						{
-							backgroundColor: colors.accent,
-							opacity: chat.transcript ? 1 : 0.4,
-						},
-					]}
-				>
-					<Icon name="arrow-up" size={20} tint={colors.onAccent} />
-				</Pressable>
+				<Text size={14} weight={500} style={styles.tabular}>
+					{clock(chat.seconds)}
+				</Text>
+				{chat.phase === "recording" ? (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Stop recording"
+						onPress={() => void chat.finishRecording()}
+						style={[styles.round, { backgroundColor: colors.accent }]}
+					>
+						<Icon name="arrow-up" size={20} tint={colors.onAccent} />
+					</Pressable>
+				) : (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Send recording"
+						accessibilityState={{ disabled: chat.phase !== "heard" }}
+						disabled={chat.phase !== "heard"}
+						onPress={() => void chat.send(chat.transcript, "voice")}
+						style={[
+							styles.round,
+							{
+								backgroundColor: colors.accent,
+								opacity: chat.phase === "heard" ? 1 : 0.4,
+							},
+						]}
+					>
+						<Icon name="arrow-up" size={20} tint={colors.onAccent} />
+					</Pressable>
+				)}
 			</View>
 		) : (
 			<View style={[styles.composer, { backgroundColor: colors.surface }]}>
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Add a photo of a bill"
+					onPress={() => chat.setPhotoOpen(true)}
+					style={[styles.round, { backgroundColor: colors.surfaceSubtle }]}
+				>
+					<Icon name="camera" size={20} />
+				</Pressable>
 				<TextInput
 					accessibilityLabel="Message Spark"
 					placeholder="Message Spark"
@@ -339,6 +381,16 @@ export function ChatScreen() {
 							{chat.notice}
 						</Text>
 					) : null}
+					{chat.needsSettings ? (
+						<View style={styles.settings}>
+							<Button
+								label="Open Settings"
+								variant="soft"
+								compact
+								onPress={chat.openSettings}
+							/>
+						</View>
+					) : null}
 					{composer}
 					{keyboard ? null : (
 						<View testID="tab-space" style={styles.tabSpace} />
@@ -353,7 +405,32 @@ export function ChatScreen() {
 					color={colors.text}
 					boltColor={colors.accent}
 				/>
+				<View style={styles.headerButtons}>
+					{stage === "start" ? null : (
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel="New chat"
+							onPress={chat.newChat}
+							style={[styles.round, { backgroundColor: colors.surface }]}
+						>
+							<Icon name="chat" size={20} />
+						</Pressable>
+					)}
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Chat history"
+						onPress={() => router.push("/chat-history")}
+						style={[styles.round, { backgroundColor: colors.surface }]}
+					>
+						<Icon name="history" size={20} />
+					</Pressable>
+				</View>
 			</View>
+			<PhotoSheet
+				visible={chat.photoOpen}
+				onClose={() => chat.setPhotoOpen(false)}
+				onPick={(from) => void chat.pickPhoto(from)}
+			/>
 			<ScrollView
 				contentContainerStyle={styles.scroll}
 				keyboardShouldPersistTaps="handled"
@@ -384,7 +461,14 @@ const styles = StyleSheet.create({
 	gap8: { gap: 8 },
 	gap12: { gap: 12 },
 	gap16: { gap: 10 },
-	header: { minHeight: 44, justifyContent: "center" },
+	header: {
+		minHeight: 44,
+		flexDirection: "row",
+		alignItems: "center",
+		justifyContent: "space-between",
+	},
+	headerButtons: { flexDirection: "row", gap: 8 },
+	settings: { marginBottom: 8, alignItems: "flex-start" },
 	scroll: { flexGrow: 1, justifyContent: "flex-end", paddingBottom: 8 },
 	startBody: { gap: 24 },
 	prompts: {

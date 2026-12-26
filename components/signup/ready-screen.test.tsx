@@ -31,6 +31,8 @@ beforeEach(() => {
 			({
 				start: () => undefined,
 				stop: () => undefined,
+				reset: () => undefined,
+				_isUsingNativeDriver: () => false,
 			}) as unknown as Animated.CompositeAnimation,
 	);
 	mockClient = createMockApi({ delayMs: 0 });
@@ -53,10 +55,17 @@ afterEach(() => {
 
 describe("ReadyScreen", () => {
 	it("throws confetti over the card, in front of it, once the account is shown", async () => {
+		let release: () => void = () => undefined;
+		const real = mockClient.api.account.getDetails;
+		mockClient.api.account.getDetails = () =>
+			new Promise((resolve, reject) => {
+				release = () => real().then(resolve, reject);
+			});
 		await renderThemed(<ReadyScreen />);
 		expect(
 			screen.queryByTestId("confetti", { includeHiddenElements: true }),
 		).toBeNull();
+		await act(async () => release());
 		expect(
 			await screen.findByTestId("confetti", { includeHiddenElements: true }),
 		).toBeTruthy();
@@ -77,13 +86,19 @@ describe("ReadyScreen", () => {
 	});
 
 	it("greets the user by first name and loads the account details", async () => {
-		mockClient = createMockApi({ delayMs: 150 });
+		let release: () => void = () => undefined;
+		const real = mockClient.api.account.getDetails;
+		mockClient.api.account.getDetails = () =>
+			new Promise((resolve, reject) => {
+				release = () => real().then(resolve, reject);
+			});
 		await renderThemed(<ReadyScreen />);
 		expect(screen.getByText("You’re in, Satar")).toBeTruthy();
 		expect(
 			screen.getByText("This is your Spark account. Share it to get paid."),
 		).toBeTruthy();
 		expect(screen.getByLabelText("Loading")).toBeTruthy();
+		await act(async () => release());
 		expect(await screen.findByText("310 488 2651")).toBeTruthy();
 		expect(screen.getByText("Paga")).toBeTruthy();
 		expect(screen.getByText("Satar Sarafa")).toBeTruthy();

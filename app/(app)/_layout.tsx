@@ -18,6 +18,14 @@ export default function AppLayout() {
 				<Stack.Screen name="airtime" options={{ headerShown: false }} />
 				<Stack.Screen name="electricity" options={{ headerShown: false }} />
 				<Stack.Screen
+					name="chat-history/index"
+					options={{ headerShown: false }}
+				/>
+				<Stack.Screen
+					name="chat-history/[id]"
+					options={{ headerShown: false }}
+				/>
+				<Stack.Screen
 					name="transaction/[id]"
 					options={{ headerShown: false }}
 				/>

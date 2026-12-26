@@ -1,7 +1,9 @@
+import { Asset } from "expo-asset";
 import { useFonts } from "expo-font";
 import { Stack, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
+import { BALANCE_ART } from "../components/home/balance-card";
 import { useSession } from "../stores/session";
 import { useSettingsHydrated } from "../stores/settings";
 import { fontAssets, ThemeProvider } from "../theme";
@@ -39,6 +41,7 @@ export default function RootLayout() {
 	const [fontsLoaded, fontError] = useFonts(fontAssets);
 	const settingsReady = useSettingsHydrated();
 	const [sessionReady, setSessionReady] = useState(false);
+	const [artReady, setArtReady] = useState(false);
 
 	useEffect(() => {
 		const session = useSession.getState();
@@ -46,8 +49,18 @@ export default function RootLayout() {
 		session.restore().finally(() => setSessionReady(true));
 	}, []);
 
+	useEffect(() => {
+		// A failed preload only means the card loads its image the slow way.
+		Asset.loadAsync(BALANCE_ART)
+			.catch(() => undefined)
+			.finally(() => setArtReady(true));
+	}, []);
+
 	const ready =
-		(fontsLoaded || fontError !== null) && settingsReady && sessionReady;
+		(fontsLoaded || fontError !== null) &&
+		settingsReady &&
+		sessionReady &&
+		artReady;
 	useEffect(() => {
 		if (ready) SplashScreen.hideAsync();
 	}, [ready]);

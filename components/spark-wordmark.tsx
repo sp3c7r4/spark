@@ -15,6 +15,9 @@ type Props = {
 	boltColor?: string;
 	width?: number;
 	animate?: boolean;
+	/** Rocks only the bolt, over and over. For loading screens. Still when `still` is set. */
+	wobble?: boolean;
+	still?: boolean;
 	onDone?: () => void;
 };
 
@@ -31,12 +34,33 @@ export function SparkWordmark({
 	boltColor,
 	width = 228,
 	animate = true,
+	wobble = false,
+	still = false,
 	onDone,
 }: Props) {
 	const k = width / VIEWBOX.width;
 	const height = VIEWBOX.height * k;
 	const bolt = useRef(new Animated.Value(animate ? 0 : 1)).current;
 	const letters = useRef(new Animated.Value(animate ? 0 : 1)).current;
+	const rock = useRef(new Animated.Value(0)).current;
+	useEffect(() => {
+		if (!wobble || still) {
+			rock.setValue(0);
+			return;
+		}
+		const swing = (to: number, ms: number) =>
+			Animated.timing(rock, {
+				toValue: to,
+				duration: ms,
+				easing: Easing.inOut(Easing.sin),
+				useNativeDriver: true,
+			});
+		const loop = Animated.loop(
+			Animated.sequence([swing(1, 260), swing(-1, 520), swing(0, 260)]),
+		);
+		loop.start();
+		return () => loop.stop();
+	}, [wobble, still, rock]);
 	const done = useRef(onDone);
 	done.current = onDone;
 
@@ -82,6 +106,12 @@ export function SparkWordmark({
 				scale: bolt.interpolate({
 					inputRange: [0, 1],
 					outputRange: [BOLT_START.scale, 1],
+				}),
+			},
+			{
+				rotate: rock.interpolate({
+					inputRange: [-1, 1],
+					outputRange: ["-16deg", "16deg"],
 				}),
 			},
 			{ translateX: -cx },

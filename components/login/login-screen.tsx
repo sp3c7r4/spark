@@ -12,6 +12,7 @@ import { Button } from "../ui/button";
 import { PinDots } from "../ui/pin-dots";
 import { PinPad } from "../ui/pin-pad";
 import { Screen } from "../ui/screen";
+import { SparkLoadingOverlay } from "../ui/spark-loader";
 import { Text } from "../ui/text";
 
 /** Long enough to see the last dot fill. Same as the canvas. */
@@ -173,6 +174,9 @@ function LoginStep() {
 					</Pressable>
 				)}
 			</View>
+			{busy ? (
+				<SparkLoadingOverlay label="Signing you in" caption="Signing you in" />
+			) : null}
 			<View style={styles.pad}>
 				<PinPad
 					key={padKey}

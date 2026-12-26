@@ -1,15 +1,10 @@
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { useTheme } from "../../theme";
+import { StyleSheet, View } from "react-native";
 import { Button } from "./button";
+import { SparkLoader } from "./spark-loader";
 import { Text } from "./text";
 
 export function LoadingView() {
-	const { colors } = useTheme();
-	return (
-		<View accessible accessibilityLabel="Loading" style={styles.center}>
-			<ActivityIndicator color={colors.text} />
-		</View>
-	);
+	return <SparkLoader />;
 }
 
 /* @info - Always says what happened in plain words and offers a way forward. Pass ApiError.userMessage here, never raw server text. */

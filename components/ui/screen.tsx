@@ -15,6 +15,8 @@ import { Text } from "./text";
 type Props = {
 	children: ReactNode;
 	scroll?: boolean;
+	/** Hides the scroll bar on a scrolling screen. */
+	hideScrollbar?: boolean;
 	footer?: ReactNode;
 	/** Shows a round Back button. */
 	onBack?: () => void;
@@ -29,6 +31,7 @@ type Props = {
 export function Screen({
 	children,
 	scroll = false,
+	hideScrollbar = false,
 	footer,
 	onBack,
 	stepLabel,
@@ -70,6 +73,7 @@ export function Screen({
 		<ScrollView
 			contentContainerStyle={styles.content}
 			keyboardShouldPersistTaps="handled"
+			showsVerticalScrollIndicator={!hideScrollbar}
 		>
 			{content}
 		</ScrollView>

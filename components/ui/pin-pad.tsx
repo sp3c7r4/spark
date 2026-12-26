@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Vibration, View } from "react-native";
 import { useTheme } from "../../theme";
 import { Icon } from "./icon";
 import { Text } from "./text";
@@ -28,6 +28,8 @@ const KEYS = [
 	"Delete",
 ] as const;
 
+const ROWS = [0, 3, 6, 9].map((i) => KEYS.slice(i, i + 3));
+
 /* @info - The digits live only in this component's state and go to the parent through the callbacks. They are never logged, never rendered back as text, and the screen should drop them once used. */
 export function PinPad({
 	length = 4,
@@ -46,6 +48,8 @@ export function PinPad({
 	};
 	const press = (key: string) => {
 		if (disabled) return;
+		// shortcut: Android only. RN's Vibration is a long buzz on iOS, so iOS waits for expo-haptics (a new dependency).
+		if (Platform.OS === "android") Vibration.vibrate(10);
 		if (key === "Delete") return update(value.slice(0, -1));
 		if (value.length < length) update(value + key);
 	};
@@ -75,35 +79,39 @@ export function PinPad({
 				</View>
 			)}
 			<View style={styles.grid}>
-				{KEYS.map((key) =>
-					key === "" ? (
-						<View key="blank" style={styles.key} />
-					) : (
-						<Pressable
-							key={key}
-							accessibilityRole="button"
-							accessibilityLabel={key}
-							disabled={disabled}
-							onPress={() => press(key)}
-							style={({ pressed }) => [
-								styles.key,
-								{
-									backgroundColor: pressed
-										? colors.surfaceSubtle
-										: "transparent",
-								},
-							]}
-						>
-							{key === "Delete" ? (
-								<Icon name="backspace" size={28} color="danger" />
+				{ROWS.map((row) => (
+					<View key={row.join("")} style={styles.row}>
+						{row.map((key) =>
+							key === "" ? (
+								<View key="blank" style={styles.key} />
 							) : (
-								<Text size={28} weight={500}>
-									{key}
-								</Text>
-							)}
-						</Pressable>
-					),
-				)}
+								<Pressable
+									key={key}
+									accessibilityRole="button"
+									accessibilityLabel={key}
+									disabled={disabled}
+									onPress={() => press(key)}
+									style={({ pressed }) => [
+										styles.key,
+										{
+											backgroundColor: pressed
+												? colors.surfaceSubtle
+												: "transparent",
+										},
+									]}
+								>
+									{key === "Delete" ? (
+										<Icon name="backspace" size={28} color="danger" />
+									) : (
+										<Text size={28} weight={500}>
+											{key}
+										</Text>
+									)}
+								</Pressable>
+							),
+						)}
+					</View>
+				))}
 			</View>
 		</View>
 	);
@@ -117,11 +125,16 @@ const styles = StyleSheet.create({
 		marginBottom: 32,
 	},
 	dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2 },
-	grid: { flexDirection: "row", flexWrap: "wrap" },
+	grid: { gap: 8 },
+	row: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		paddingHorizontal: 8,
+	},
 	key: {
-		width: "33.333%",
-		height: 72,
-		borderRadius: 32,
+		width: 76,
+		height: 76,
+		borderRadius: 38,
 		alignItems: "center",
 		justifyContent: "center",
 	},

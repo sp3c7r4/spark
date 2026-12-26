@@ -44,6 +44,31 @@ async function pin(digits: string) {
 	});
 }
 
+describe("Log in loading", () => {
+	it("shows the Spark loader while the server checks the PIN, then hides it", async () => {
+		let release: () => void = () => undefined;
+		const real = mockClient.api.auth.unlock;
+		mockClient.api.auth.unlock = (r) =>
+			new Promise((resolve, reject) => {
+				release = () => real(r).then(resolve, reject);
+			});
+		await renderThemed(<LoginScreen />);
+		expect(screen.queryByTestId("spark-loading")).toBeNull();
+		await pin("4829");
+		expect(await screen.findByTestId("spark-loading")).toBeTruthy();
+		expect(screen.getByLabelText("Signing you in")).toBeTruthy();
+		await act(async () => release());
+		await waitFor(() => expect(useSession.getState().status).toBe("signed-in"));
+	});
+
+	it("hides the loader again after a wrong PIN", async () => {
+		await renderThemed(<LoginScreen />);
+		await pin("1111");
+		await screen.findByText(/tries left|try left/i);
+		expect(screen.queryByTestId("spark-loading")).toBeNull();
+	});
+});
+
 describe("Log in screen", () => {
 	it("greets the remembered user", async () => {
 		await renderThemed(<LoginScreen />);

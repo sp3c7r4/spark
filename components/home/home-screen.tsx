@@ -1,4 +1,5 @@
 import { type Href, useRouter } from "expo-router";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { greeting, groupByDay, initials } from "../../lib/date";
@@ -15,6 +16,9 @@ import { Skeleton } from "../ui/skeleton";
 import { ErrorView } from "../ui/state-views";
 import { Text } from "../ui/text";
 import { BalanceCard } from "./balance-card";
+
+/** Recent activity on Home shows at most this many. */
+const RECENT_MAX = 10;
 
 type Data = {
 	availableKobo: number;
@@ -58,7 +62,7 @@ export function HomeScreen() {
 			const [balance, details, activity] = await Promise.all([
 				api.account.getBalance(),
 				api.account.getDetails(),
-				api.account.getActivity({ limit: 5 }),
+				api.account.getActivity({ limit: RECENT_MAX }),
 			]);
 			if (mine !== loadId.current) return;
 			setLoad({
@@ -66,7 +70,7 @@ export function HomeScreen() {
 				data: {
 					availableKobo: balance.availableKobo,
 					accountNumber: details.accountNumber,
-					activity,
+					activity: activity.slice(0, RECENT_MAX),
 				},
 			});
 		} catch (e) {
@@ -89,7 +93,7 @@ export function HomeScreen() {
 	const name = profile ? `${profile.firstName} ${profile.lastName}` : "";
 
 	return (
-		<Screen scroll tone="soft" testID="home">
+		<Screen scroll hideScrollbar tone="soft" testID="home">
 			<View style={styles.header}>
 				<View
 					accessibilityElementsHidden

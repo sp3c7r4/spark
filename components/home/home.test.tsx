@@ -52,6 +52,33 @@ async function ready() {
 	await screen.findByLabelText("248,350.75 naira");
 }
 
+describe("Home scroll", () => {
+	it("hides the scroll bar", async () => {
+		await ready();
+		expect(JSON.stringify(screen.toJSON())).toContain(
+			'"showsVerticalScrollIndicator":false',
+		);
+	});
+});
+
+describe("Recent activity", () => {
+	it("shows at most 10 items however many the service returns", async () => {
+		const real = mockClient.api.account.getActivity;
+		const first = (await real())[0];
+		if (!first) throw new Error("seed");
+		mockClient.api.account.getActivity = async () =>
+			Array.from({ length: 15 }, (_, i) => ({ ...first, id: `x-${i}` }));
+		await ready();
+		expect(screen.getAllByRole("button", { name: /, \S₦/ })).toHaveLength(10);
+	});
+
+	it("asks the service for 10", async () => {
+		const spy = jest.spyOn(mockClient.api.account, "getActivity");
+		await ready();
+		expect(spy).toHaveBeenCalledWith({ limit: 10 });
+	});
+});
+
 describe("Home header", () => {
 	it("greets by the time of day and shows the name and initials", async () => {
 		await ready();
@@ -154,7 +181,7 @@ describe("Home quick actions and activity", () => {
 		expect(mockRouter.push).toHaveBeenCalledWith(path);
 	});
 
-	it("lists five items with signed amounts under their days", async () => {
+	it("lists recent items with signed amounts under their days", async () => {
 		await ready();
 		expect(screen.getByText("Today")).toBeTruthy();
 		expect(screen.getByText("Yesterday")).toBeTruthy();
@@ -164,7 +191,8 @@ describe("Home quick actions and activity", () => {
 		expect(screen.getByText("You bought MTN airtime")).toBeTruthy();
 		expect(screen.getByText("You paid Ikeja Electric")).toBeTruthy();
 		expect(screen.getByText("You sent Bukola Salami")).toBeTruthy();
-		expect(screen.queryByText(/Kelechi/)).toBeNull();
+		// The sixth seed item now shows: Home takes up to 10.
+		expect(screen.getByText(/Kelechi/)).toBeTruthy();
 	});
 
 	it("marks a pending item", async () => {

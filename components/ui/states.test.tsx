@@ -2,6 +2,7 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { isOnline } from "../../lib/use-online";
 import { Row } from "./row";
 import { Sheet } from "./sheet";
+import { SparkLoader } from "./spark-loader";
 import { EmptyView, ErrorView, LoadingView } from "./state-views";
 import { renderThemed } from "./test-utils";
 import { Text } from "./text";
@@ -98,5 +99,21 @@ describe("Sheet", () => {
 			</Sheet>,
 		);
 		expect(screen.queryByText("Body")).toBeNull();
+	});
+});
+
+describe("SparkLoader", () => {
+	it("is announced and shows the caption", async () => {
+		await renderThemed(
+			<SparkLoader label="Signing you in" caption="Hold on" />,
+		);
+		expect(screen.getByLabelText("Signing you in")).toBeTruthy();
+		expect(screen.getByText("Hold on")).toBeTruthy();
+		expect(screen.getByLabelText("Spark")).toBeTruthy();
+	});
+
+	it("LoadingView is the Spark loader", async () => {
+		await renderThemed(<LoadingView />);
+		expect(screen.getByLabelText("Loading")).toBeTruthy();
 	});
 });
