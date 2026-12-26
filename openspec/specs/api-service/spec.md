@@ -228,7 +228,7 @@ The API service SHALL provide `account.freeze` and `account.unfreeze` (each with
 - **THEN** the returned profile carries them
 
 ### Requirement: Chat calls
-The API service SHALL provide `chat.interpret` (one message in, either a question or a draft payment out) and `chat.transcribe` (a sentence heard). A draft SHALL carry no price: the app quotes it through the normal quote calls. `interpret` SHALL refuse a message with 10 or more digits and a message over 200 characters, with the validation kind. All calls SHALL go through the session guard.
+The API service SHALL provide `chat.interpret` (one typed message in, either a question or a draft payment out) and `chat.sendVoice` (a voice note in, a question or a draft out). A draft SHALL carry no price: the app quotes it through the normal quote calls. `interpret` SHALL refuse a message with 10 or more digits and a message over 200 characters, with the validation kind. All calls SHALL go through the session guard.
 
 #### Scenario: Draft
 - **WHEN** "Send 20k to Bukola for the generator repair" is interpreted
@@ -241,17 +241,6 @@ The API service SHALL provide `chat.interpret` (one message in, either a questio
 #### Scenario: Account number
 - **WHEN** a message holds a 10 digit number
 - **THEN** it is refused with the validation kind
-
-### Requirement: Transcribe takes a recording
-`chat.transcribe` SHALL take the recording (a file and its length in milliseconds) and return the sentence heard. It SHALL fail with `validation` for an empty or too long recording, and with `network`, `unavailable` or `unauthorized` like other calls. The live adapter SHALL send the recording in the request body and never in the URL. The mock SHALL ignore the recording and return a sample sentence.
-
-#### Scenario: Mock
-- **WHEN** the mock is asked to transcribe any recording
-- **THEN** it returns the sample sentence
-
-#### Scenario: Too long
-- **WHEN** a recording longer than 60 seconds is sent
-- **THEN** the call fails with a validation error
 
 ### Requirement: Read a bill from a photo
 `chat.readBill` SHALL take an image (a file, width and height) and return a question or a bill draft. It SHALL never return a transfer draft. It SHALL fail with `validation` for a file that is too large or not an image, and with `network`, `unavailable` or `unauthorized` like other calls. The live adapter SHALL send the image in the request body and never in the URL. The mock SHALL return a fixed electricity draft, or a question when the unreadable control is set.
@@ -278,3 +267,21 @@ The `chat` group SHALL have `history.list`, `history.get`, `history.remove` and 
 #### Scenario: Page
 - **WHEN** `history.list` is called with the cursor from the previous page
 - **THEN** it returns the next older conversations
+
+### Requirement: Send voice takes a recording
+`chat.sendVoice` SHALL take the recording (a file and its length in milliseconds) and an optional conversation id, and return a question or a draft. It SHALL fail with `validation` for an empty or too long recording, and with `network`, `unavailable` or `unauthorized` like other calls. The mock SHALL ignore the recording and return a sample draft, or a question when the unreadable control is set.
+
+#### Scenario: Mock
+- **WHEN** the mock is sent any recording
+- **THEN** it returns the sample draft and stores a voice turn labelled "Voice note"
+
+#### Scenario: Too long
+- **WHEN** a recording longer than 60 seconds is sent
+- **THEN** the call fails with a validation error
+
+### Requirement: Voice notes are uploaded, not read by the app
+The live adapter SHALL upload the file in the request body, like a voice note, and never in the URL. The server SHALL refuse to act on a spoken PIN or account number, SHALL NOT keep the audio, and SHALL store only the label "Voice note" in history.
+
+#### Scenario: Audio not kept
+- **WHEN** a voice note has been handled
+- **THEN** history holds only the label "Voice note" and no audio
