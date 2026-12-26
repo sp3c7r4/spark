@@ -241,3 +241,40 @@ The API service SHALL provide `chat.interpret` (one message in, either a questio
 #### Scenario: Account number
 - **WHEN** a message holds a 10 digit number
 - **THEN** it is refused with the validation kind
+
+### Requirement: Transcribe takes a recording
+`chat.transcribe` SHALL take the recording (a file and its length in milliseconds) and return the sentence heard. It SHALL fail with `validation` for an empty or too long recording, and with `network`, `unavailable` or `unauthorized` like other calls. The live adapter SHALL send the recording in the request body and never in the URL. The mock SHALL ignore the recording and return a sample sentence.
+
+#### Scenario: Mock
+- **WHEN** the mock is asked to transcribe any recording
+- **THEN** it returns the sample sentence
+
+#### Scenario: Too long
+- **WHEN** a recording longer than 60 seconds is sent
+- **THEN** the call fails with a validation error
+
+### Requirement: Read a bill from a photo
+`chat.readBill` SHALL take an image (a file, width and height) and return a question or a bill draft. It SHALL never return a transfer draft. It SHALL fail with `validation` for a file that is too large or not an image, and with `network`, `unavailable` or `unauthorized` like other calls. The live adapter SHALL send the image in the request body and never in the URL. The mock SHALL return a fixed electricity draft, or a question when the unreadable control is set.
+
+#### Scenario: Mock bill
+- **WHEN** the mock is given any image
+- **THEN** it returns an electricity draft with a provider, meter and amount
+
+#### Scenario: Never a transfer
+- **WHEN** any image is read
+- **THEN** the reply is a question or a bill draft, never a transfer
+
+### Requirement: Chat history calls
+The `chat` group SHALL have `history.list`, `history.get`, `history.remove` and `history.clear`. `history.list` SHALL return newest first with a cursor for the next page. `history.get` SHALL fail with `rejected` for an unknown id. `interpret` SHALL accept an optional conversation id and return the id used. The service SHALL write the outcome of a turn from the pay result, and the app SHALL NOT report outcomes itself. The service SHALL NOT store a sentence with 10 or more digits.
+
+#### Scenario: Outcome from the pay call
+- **WHEN** a drafted payment is paid and the pay call returns pending
+- **THEN** history shows that turn as Pending with the transaction id
+
+#### Scenario: Unknown id
+- **WHEN** `history.get` is called with an id that does not exist
+- **THEN** it fails with `rejected`
+
+#### Scenario: Page
+- **WHEN** `history.list` is called with the cursor from the previous page
+- **THEN** it returns the next older conversations

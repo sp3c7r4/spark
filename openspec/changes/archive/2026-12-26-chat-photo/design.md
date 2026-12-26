@@ -6,9 +6,9 @@
 - **D2 Bills only.** The result is a bill draft (airtime on a phone number, or electricity on a meter) or a question. A photo can never produce a bank transfer. This closes the "fake invoice with someone else's account number" trap.
 - **D3 Nothing is trusted.** The reader's output is untrusted. The app checks the provider against the catalog, the meter or phone against the same lookup the Electricity and Airtime screens use, and the amount as whole kobo within the limits. A draft that fails a check becomes a question ("I couldn’t read the meter number. Can you type the amount and provider?").
 - **D4 The user checks.** The Review card shows the amount, provider, meter or phone, with a line "Read from your photo. Check the details." Edit returns to the start with an empty box, because there is no sentence to put back.
-- **D5 The image is shrunk and stripped.** Longest side 1280 px, JPEG, about 1 MB at most, location and other EXIF removed. The file is deleted after upload, cancel or leaving the tab. The photo is not saved to the gallery and not shown again in history (see `chat-history`).
+- **D5 Small, no location, deleted.** The picker saves JPEG at quality 0.6 with no EXIF (no location). Photos over 4 MB are refused with "That photo is too large. Try a smaller one." Resizing to 1280 px would need `expo-image-manipulator`, so it is left for later (`shortcut`). The file is deleted after upload, cancel or leaving the tab. The photo is not saved to the gallery and not shown again in history (see `chat-history`).
 - **D6 Warn about cards.** The sheet says "Don’t photograph cards, your PIN or other banking details." The service must reject a card-like image with a question, not a draft. Live behaviour of that check is a backend matter and is listed as not verified until a live adapter exists.
-- **D7 Permissions.** Camera is asked when the user chooses Take photo, the library when they choose Choose from library. A refusal shows a Settings message like voice, not an error.
+- **D7 Permissions.** Camera is asked when the user chooses Take photo. The library uses the system photo picker, which needs no permission. A refusal of the camera shows a Settings message like voice, not an error.
 - **D8 Mock.** The mock returns a fixed electricity draft for any image, and a question when the "unreadable" control is set.
 
 ## Routes

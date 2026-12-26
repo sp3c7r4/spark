@@ -19,7 +19,7 @@
 Screen state plus the fetched pages. Nothing persisted on the device.
 
 ## API
-`chat.history.list({ cursor? })` returns `{ items: [{ id, title, startedAt, outcome }], next? }`. `chat.history.get({ id })` returns the turns. `chat.history.remove({ id })` and `chat.history.clear()`. `interpret` gets an optional `conversationId` and returns it. Errors: `notFound`, `network`, `unavailable`, `unauthorized`.
+`chat.history.list({ cursor? })` returns `{ items: [{ id, title, startedAt, outcome }], next? }`. `chat.history.get({ id })` returns the turns. `chat.history.remove({ id })` and `chat.history.clear()`. `interpret` gets an optional `conversationId` and returns it. Errors: `rejected` (unknown id), `network`, `unavailable`, `unauthorized`.
 
 ## UI
 Missing boards: History list (light and dark), conversation view, delete confirm, empty and error states. The header history button already exists in the boards.

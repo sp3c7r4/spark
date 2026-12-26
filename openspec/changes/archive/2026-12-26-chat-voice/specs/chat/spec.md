@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Listening
-Pressing the mic SHALL ask for microphone permission if it has not been given, then record the user's voice and show the Listening screen: a "Listening" label, the sentence heard once it arrives, a moving bar, a real timer, Cancel and Send. Send SHALL send the sentence as a voice message. Cancel SHALL stop the recording, delete it and return to the start. The recording SHALL stop by itself at 60 seconds. With Reduce Motion the bar SHALL not move.
+Pressing the mic SHALL ask for microphone permission if it has not been given, then record the user's voice and show the Listening screen: a "Listening" label, a moving bar, a real timer, Cancel and a stop button. Stop SHALL send the recording for reading and show the sentence heard. Send SHALL then send the sentence as a voice message. Cancel SHALL stop the recording, delete it and return to the start. The recording SHALL stop by itself at 60 seconds. With Reduce Motion the bar SHALL not move.
 
 #### Scenario: Voice message
 - **WHEN** the user presses the mic, speaks and presses Send

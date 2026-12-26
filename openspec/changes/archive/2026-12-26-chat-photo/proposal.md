@@ -10,7 +10,7 @@ The chat start says "send a photo of a bill" in the boards, and Nigerians often 
 - The photo goes to `chat.readBill`, which returns a bill draft (airtime or electricity) or a question, never a payment of any other kind.
 - The draft goes through the same lookup, quote, Review card, PIN and pay path as a typed message.
 - The Review card tells the user the details were read from a photo, so they check them.
-- The photo is shrunk, stripped of location data and deleted right after the upload.
+- The photo is saved without location data, limited to 4 MB, and deleted right after the upload.
 
 ## Capabilities
 

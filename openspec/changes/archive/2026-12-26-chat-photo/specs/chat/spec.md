@@ -19,18 +19,22 @@ A chosen photo SHALL be sent for reading and the result SHALL be an airtime or e
 - **THEN** the chat asks a question and no Review card shows
 
 #### Scenario: Lookup fails
-- **WHEN** the meter on the photo fails the lookup
-- **THEN** the chat says it could not check the meter and asks the user to type it, and no Review card shows
+- **WHEN** the meter on the photo fails the lookup or the quote
+- **THEN** the chat shows the service's plain message as a line and no Review card shows
 
 ### Requirement: Photos are not kept
-The photo SHALL be shrunk, stripped of location data and deleted after it is sent, cancelled or the user leaves the tab. It SHALL NOT be saved to the gallery, logged, put in a URL or shown in share text.
+The photo SHALL be saved without location data, refused when over 4 MB, and deleted after it is sent, cancelled or the user leaves the tab. It SHALL NOT be saved to the gallery, logged, put in a URL or shown in share text.
 
 #### Scenario: Cancel
-- **WHEN** the user cancels after taking a photo
-- **THEN** the file is deleted and the start shows
+- **WHEN** the user cancels the picker
+- **THEN** nothing is sent and the start shows
 
-### Requirement: Camera and library permission
-A refused permission SHALL show "Spark needs the camera to read your bill. You can turn it on in Settings." (or "photos" for the library) with an Open Settings button, and SHALL NOT show an error screen.
+#### Scenario: Too large
+- **WHEN** the photo is over 4 MB
+- **THEN** "That photo is too large. Try a smaller one." shows, nothing is sent and the file is deleted
+
+### Requirement: Camera permission
+A refused camera permission SHALL show "Spark needs the camera to read your bill. You can turn it on in Settings." with an Open Settings button, and SHALL NOT show an error screen. Choosing from the library needs no permission.
 
 #### Scenario: Camera refused
 - **WHEN** the user chooses Take photo and refuses permission

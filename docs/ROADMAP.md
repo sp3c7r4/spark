@@ -6,21 +6,22 @@ Checks skipped on purpose until the app is done are tracked in `docs/DEFERRED.md
 
 ## Done
 
-| Date       | Feature                                                                        | Verified by                                           |
-| ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| 2026-12-25 | Spark chat: type or say it, Review, PIN, Sent, Pending, Declined (voice is a stand-in) | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Bill payments: Airtime and data, Electricity, review, PIN, results             | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Send money, Receive                                                            | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Settings, Edit profile, Transfer limit, Freeze, Account frozen                 | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Activity: list with filter, one Transaction detail screen, copy, share receipt | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Home shell: floating tab bar, Home, Notifications                              | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Log in: PIN screen, wrong PIN, lockout, lock on inactivity                     | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Sign-up: Phone, Code, Identity, Set and confirm PIN, Ready                     | Gate 3, emulator light and dark, fresh-context review |
-| 2026-12-25 | Welcome screen: floating hero and icons, soft button, reduce motion            | Gate 3, emulator light and dark, 95 tests             |
-| 2026-12-25 | Foundation: theme, Satoshi, icons, UI kit, money, API mock, session            | Gate 3, emulator gallery, 73 tests                    |
-| 2026-12-25 | Animated splash screen                                                         | Emulator frames, CI green                             |
-| 2026-12-25 | App name Spark and yellow native splash                                        | Config check, CI green                                |
-| 2026-12-24 | Expo Router skeleton, Biome, CI                                                | CI green                                              |
+| Date       | Feature                                                                                         | Verified by                                           |
+| ---------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 2026-12-26 | Chat voice recording, bill from a photo, chat history; Spark loader; Home shows 10 recent items | Gate 3, fresh-context review, emulator (dark)         |
+| 2026-12-25 | Spark chat: type or say it, Review, PIN, Sent, Pending, Declined (voice is a stand-in)          | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Bill payments: Airtime and data, Electricity, review, PIN, results                              | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Send money, Receive                                                                             | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Settings, Edit profile, Transfer limit, Freeze, Account frozen                                  | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Activity: list with filter, one Transaction detail screen, copy, share receipt                  | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Home shell: floating tab bar, Home, Notifications                                               | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Log in: PIN screen, wrong PIN, lockout, lock on inactivity                                      | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Sign-up: Phone, Code, Identity, Set and confirm PIN, Ready                                      | Gate 3, emulator light and dark, fresh-context review |
+| 2026-12-25 | Welcome screen: floating hero and icons, soft button, reduce motion                             | Gate 3, emulator light and dark, 95 tests             |
+| 2026-12-25 | Foundation: theme, Satoshi, icons, UI kit, money, API mock, session                             | Gate 3, emulator gallery, 73 tests                    |
+| 2026-12-25 | Animated splash screen                                                                          | Emulator frames, CI green                             |
+| 2026-12-25 | App name Spark and yellow native splash                                                         | Config check, CI green                                |
+| 2026-12-24 | Expo Router skeleton, Biome, CI                                                                 | CI green                                              |
 
 ## In Progress
 
@@ -32,11 +33,7 @@ Each item is one OpenSpec change, in build order.
 
 Placeholders are removed by the feature that replaces each screen.
 
-Screens are all built. Follow-ups to the chat, each a drafted OpenSpec change that waits for a decision:
-
-1. `chat-voice`: real recording. Needs approval for `expo-audio` and the microphone permission.
-2. `chat-photo`: bill from a photo. Needs approval for `expo-image-picker`, the camera and photo permissions, and a board for the photo sheet.
-3. `chat-history`: history button and screen. Needs a decision on where history lives and a board for the History screen.
+Screens are all built. The chat follow-ups (voice, photo, history) are done. Still open: real voice and photo on a phone (see DEFERRED), and `expo-haptics` for iOS key feedback (needs approval).
 
 Also: Chat should say a Pending payment is in Activity with a link.
 
