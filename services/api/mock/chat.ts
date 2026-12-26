@@ -180,30 +180,34 @@ export function createChatMock(d: Deps) {
 		async interpret({
 			text,
 			conversationId,
-			source = "text",
 		}: {
 			text: string;
 			conversationId?: string;
-			source?: "text" | "voice";
 		}): Promise<ChatReply> {
 			await d.enter();
 			const said = text.trim();
 			if (!said || said.length > MAX_CHAT_LENGTH || looksSensitive(said)) {
 				throw new ApiError("validation");
 			}
-			return record(conversationId, said, source, parse(said));
+			return record(conversationId, said, "text", parse(said));
 		},
 
-		async transcribe({
+		/** Stand-in for the server hearing the note: the same sentence every time. */
+		async sendVoice({
 			audio,
+			conversationId,
 		}: {
 			audio: { uri: string; durationMs: number };
-		}): Promise<{ text: string }> {
+			conversationId?: string;
+		}): Promise<ChatReply> {
 			await d.enter();
-			if (audio.durationMs <= 0 || audio.durationMs > 60_000) {
+			if (!audio.uri || audio.durationMs <= 0 || audio.durationMs > 60_000) {
 				throw new ApiError("validation");
 			}
-			return { text: "Send 20k to Bukola for the generator repair" };
+			const content = d.unreadable()
+				? ask("I couldn’t catch that. Can you say it again, or type it?")
+				: parse("Send 20k to Bukola for the generator repair");
+			return record(conversationId, "Voice note", "voice", content);
 		},
 
 		async readBill({

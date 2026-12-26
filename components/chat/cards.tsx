@@ -32,19 +32,22 @@ export function UserBubble({
 	const { colors } = useTheme();
 	return (
 		<View style={[styles.bubble, { backgroundColor: colors.text }]}>
-			{source !== "text" ? (
+			{source === "photo" ? (
 				<View style={styles.voiceRow}>
-					<Icon
-						name={source === "voice" ? "mic" : "camera"}
-						size={14}
-						tint={colors.background}
-					/>
+					<Icon name="camera" size={14} tint={colors.background} />
 					<Text size={14} style={{ color: colors.background, opacity: 0.75 }}>
-						{source === "voice" ? "Voice note" : "From a photo"}
+						From a photo
 					</Text>
 				</View>
 			) : null}
-			<Text style={{ color: colors.background }}>{text}</Text>
+			{source === "voice" ? (
+				<View style={styles.voiceRow}>
+					<Icon name="mic" size={14} tint={colors.background} />
+					<Text style={{ color: colors.background }}>{text}</Text>
+				</View>
+			) : (
+				<Text style={{ color: colors.background }}>{text}</Text>
+			)}
 		</View>
 	);
 }

@@ -161,52 +161,82 @@ describe("Chat start", () => {
 	});
 });
 
-const HEARD = "Send 20k to Bukola for the generator repair";
 async function record() {
 	await fireEvent.press(btn("Speak"));
 	await screen.findByText("Listening");
 }
-async function recordAndStop() {
+async function recordAndSend() {
 	await record();
-	await fireEvent.press(btn("Stop recording"));
-	await screen.findByText(HEARD);
+	await fireEvent.press(btn("Send voice note"));
+	await screen.findByText("Review payment");
 }
 
 describe("Listening", () => {
-	it("records, shows the sentence heard and sends it as a voice note", async () => {
-		const transcribe = jest.spyOn(mockClient.api.chat, "transcribe");
+	it("records and sends the audio itself as a voice note, never as text", async () => {
+		const sendVoice = jest.spyOn(mockClient.api.chat, "sendVoice");
+		const interpret = jest.spyOn(mockClient.api.chat, "interpret");
 		await renderThemed(<ChatScreen />);
-		await recordAndStop();
+		await recordAndSend();
 		expect(mockRecorder.record).toHaveBeenCalledTimes(1);
-		expect(transcribe).toHaveBeenCalledWith({
+		expect(sendVoice).toHaveBeenCalledWith({
 			audio: { uri: "file:///rec.m4a", durationMs: expect.any(Number) },
 		});
-		await fireEvent.press(btn("Send recording"));
-		expect(await screen.findByText("Review payment")).toBeTruthy();
-		expect(screen.getByText("Voice note")).toBeTruthy();
+		expect(interpret).not.toHaveBeenCalled();
+		expect(screen.getByText(/^Voice note, \d:\d\d$/)).toBeTruthy();
+		expect(screen.getByText("Bukola Salami")).toBeTruthy();
 	});
 
-	it("deletes the recording once it has been sent for reading", async () => {
+	it("tells the user not to say a PIN or card number", async () => {
 		await renderThemed(<ChatScreen />);
-		await recordAndStop();
+		await record();
+		expect(screen.getByText(/Don’t say your PIN or card numbers/)).toBeTruthy();
+	});
+
+	it("deletes the recording once the reply is back", async () => {
+		await renderThemed(<ChatScreen />);
+		await recordAndSend();
 		expect(mockDeleted).toContain("file:///rec.m4a");
 	});
 
-	it("cannot send before the sentence has arrived", async () => {
-		let arrive: (v: { text: string }) => void = () => undefined;
-		mockClient.api.chat.transcribe = () =>
-			new Promise((resolve) => {
-				arrive = resolve;
-			});
+	it("deletes the recording when sending fails, and Try again goes back to the start", async () => {
+		mockClient.api.chat.sendVoice = async () => {
+			throw new ApiError("network");
+		};
 		await renderThemed(<ChatScreen />);
 		await record();
-		await fireEvent.press(btn("Stop recording"));
-		expect(btn("Send recording").props.accessibilityState.disabled).toBe(true);
-		await act(async () => {
-			arrive({ text: "Buy me 1k MTN airtime" });
-		});
-		expect(await screen.findByText("Buy me 1k MTN airtime")).toBeTruthy();
-		expect(btn("Send recording").props.accessibilityState.disabled).toBe(false);
+		await fireEvent.press(btn("Send voice note"));
+		await screen.findByText(/No connection/);
+		expect(mockDeleted).toContain("file:///rec.m4a");
+		await fireEvent.press(btn("Try again"));
+		expect(screen.getByText("Who are we paying, Satar?")).toBeTruthy();
+	});
+
+	it("leaves the recording screen at once and sends the note once", async () => {
+		let arrive: () => void = () => undefined;
+		const real = mockClient.api.chat.sendVoice;
+		mockClient.api.chat.sendVoice = (r) =>
+			new Promise((resolve, reject) => {
+				arrive = () => real(r).then(resolve, reject);
+			});
+		const spy = jest.spyOn(mockClient.api.chat, "sendVoice");
+		await renderThemed(<ChatScreen />);
+		await record();
+		await fireEvent.press(btn("Send voice note"));
+		expect(
+			screen.queryByRole("button", { name: "Send voice note" }),
+		).toBeNull();
+		await act(async () => arrive());
+		await screen.findByText("Review payment");
+		expect(spy).toHaveBeenCalledTimes(1);
+	});
+
+	it("shows a spoken request the server could not understand as a question", async () => {
+		mockClient.controls.unreadableNext = true;
+		await renderThemed(<ChatScreen />);
+		await record();
+		await fireEvent.press(btn("Send voice note"));
+		expect(await screen.findByText(/couldn’t catch that/)).toBeTruthy();
+		expect(screen.queryByText("Review payment")).toBeNull();
 	});
 
 	it("Cancel stops the recording, deletes it and returns to the start", async () => {
@@ -275,53 +305,9 @@ describe("Listening", () => {
 		expect(screen.getByText("Who are we paying, Satar?")).toBeTruthy();
 	});
 
-	it("says it could not hear when reading fails, and Try again records again", async () => {
-		mockClient.api.chat.transcribe = async () => {
-			throw new ApiError("network");
-		};
-		await renderThemed(<ChatScreen />);
-		await record();
-		await fireEvent.press(btn("Stop recording"));
-		expect(
-			await screen.findByText("I couldn’t hear that. Try again."),
-		).toBeTruthy();
-		await fireEvent.press(btn("Try again"));
-		await waitFor(() => expect(mockRecorder.record).toHaveBeenCalledTimes(2));
-		expect(mockDeleted).toContain("file:///rec.m4a");
-	});
-
-	it("says it could not hear for an empty sentence and starts no payment", async () => {
-		mockClient.api.chat.transcribe = async () => ({ text: "  " });
-		const interpret = jest.spyOn(mockClient.api.chat, "interpret");
-		await renderThemed(<ChatScreen />);
-		await record();
-		await fireEvent.press(btn("Stop recording"));
-		expect(
-			await screen.findByText("I couldn’t hear that. Try again."),
-		).toBeTruthy();
-		expect(btn("Send recording").props.accessibilityState.disabled).toBe(true);
-		expect(interpret).not.toHaveBeenCalled();
-	});
-
-	it("does not send a spoken account number", async () => {
-		mockClient.api.chat.transcribe = async () => ({
-			text: "send 5k to 0123456789",
-		});
-		const interpret = jest.spyOn(mockClient.api.chat, "interpret");
-		await renderThemed(<ChatScreen />);
-		await record();
-		await fireEvent.press(btn("Stop recording"));
-		await screen.findByText("send 5k to 0123456789");
-		await fireEvent.press(btn("Send recording"));
-		expect(screen.getByText(/Don’t type account numbers/)).toBeTruthy();
-		expect(interpret).not.toHaveBeenCalled();
-	});
-
 	it("keeps the voice source in history", async () => {
 		await renderThemed(<ChatScreen />);
-		await recordAndStop();
-		await fireEvent.press(btn("Send recording"));
-		await screen.findByText("Review payment");
+		await recordAndSend();
 		const { items } = await mockClient.api.chat.history.list();
 		const chat = await mockClient.api.chat.history.get({
 			id: items[0]?.id ?? "",
@@ -625,7 +611,6 @@ describe("Questions and safety", () => {
 		await screen.findByText("Review payment");
 		expect(interpret).toHaveBeenCalledWith({
 			text: "Buy me 1k MTN airtime",
-			source: "text",
 		});
 	});
 });
@@ -898,14 +883,14 @@ describe("PIN and results", () => {
 
 describe("Review fixes", () => {
 	it("sends a recording that hit 60 seconds as exactly 60000 ms", async () => {
-		const transcribe = jest.spyOn(mockClient.api.chat, "transcribe");
+		const sendVoice = jest.spyOn(mockClient.api.chat, "sendVoice");
 		const now = jest.spyOn(Date, "now").mockReturnValue(1_000);
 		await renderThemed(<ChatScreen />);
 		await record();
 		now.mockReturnValue(62_000);
-		await fireEvent.press(btn("Stop recording"));
-		await screen.findByText(HEARD);
-		expect(transcribe).toHaveBeenCalledWith({
+		await fireEvent.press(btn("Send voice note"));
+		await screen.findByText("Review payment");
+		expect(sendVoice).toHaveBeenCalledWith({
 			audio: { uri: "file:///rec.m4a", durationMs: 60_000 },
 		});
 		now.mockRestore();
@@ -983,21 +968,12 @@ describe("Guards", () => {
 		expect(screen.getByText("Pending")).toBeTruthy();
 	});
 
-	it("a late transcript after Cancel is ignored", async () => {
-		let arrive: (v: { text: string }) => void = () => undefined;
-		mockClient.api.chat.transcribe = () =>
-			new Promise((resolve) => {
-				arrive = resolve;
-			});
+	it("Cancel does nothing once the note is on its way", async () => {
 		await renderThemed(<ChatScreen />);
 		await record();
-		await fireEvent.press(btn("Stop recording"));
-		await fireEvent.press(btn("Cancel recording"));
-		await act(async () => {
-			arrive({ text: "Buy me 1k MTN airtime" });
-		});
+		await fireEvent.press(btn("Send voice note"));
+		await screen.findByText("Review payment");
 		expect(screen.queryByText("Listening")).toBeNull();
-		expect(screen.getByText("Who are we paying, Satar?")).toBeTruthy();
 	});
 
 	it("the start text does not promise photos", async () => {

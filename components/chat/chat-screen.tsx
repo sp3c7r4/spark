@@ -164,22 +164,12 @@ export function ChatScreen() {
 				<Text weight={500} color="textMuted">
 					Listening
 				</Text>
-				{chat.phase === "heard" ? (
-					<Text size={28} weight={500}>
-						{chat.transcript}
-					</Text>
-				) : chat.phase === "unheard" ? (
-					<View style={styles.gap12}>
-						<AssistantLine text="I couldn’t hear that. Try again." />
-						<Button
-							label="Try again"
-							variant="soft"
-							onPress={() => void chat.listen()}
-						/>
-					</View>
-				) : (
-					<Skeleton height={40} />
-				)}
+				<Text size={28} weight={500}>
+					Say who to pay and how much.
+				</Text>
+				<Text color="textMuted">
+					It is sent as a voice note. Don’t say your PIN or card numbers.
+				</Text>
 			</View>
 		);
 	} else if (turn) {
@@ -294,33 +284,22 @@ export function ChatScreen() {
 				<Text size={14} weight={500} style={styles.tabular}>
 					{clock(chat.seconds)}
 				</Text>
-				{chat.phase === "recording" ? (
-					<Pressable
-						accessibilityRole="button"
-						accessibilityLabel="Stop recording"
-						onPress={() => void chat.finishRecording()}
-						style={[styles.round, { backgroundColor: colors.accent }]}
-					>
-						<Icon name="arrow-up" size={20} tint={colors.onAccent} />
-					</Pressable>
-				) : (
-					<Pressable
-						accessibilityRole="button"
-						accessibilityLabel="Send recording"
-						accessibilityState={{ disabled: chat.phase !== "heard" }}
-						disabled={chat.phase !== "heard"}
-						onPress={() => void chat.send(chat.transcript, "voice")}
-						style={[
-							styles.round,
-							{
-								backgroundColor: colors.accent,
-								opacity: chat.phase === "heard" ? 1 : 0.4,
-							},
-						]}
-					>
-						<Icon name="arrow-up" size={20} tint={colors.onAccent} />
-					</Pressable>
-				)}
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Send voice note"
+					accessibilityState={{ disabled: chat.phase !== "recording" }}
+					disabled={chat.phase !== "recording"}
+					onPress={() => void chat.finishRecording()}
+					style={[
+						styles.round,
+						{
+							backgroundColor: colors.accent,
+							opacity: chat.phase === "recording" ? 1 : 0.4,
+						},
+					]}
+				>
+					<Icon name="arrow-up" size={20} tint={colors.onAccent} />
+				</Pressable>
 			</View>
 		) : (
 			<View style={[styles.composer, { backgroundColor: colors.surface }]}>

@@ -154,7 +154,7 @@ export function HistoryConversationScreen({ id }: { id: unknown }) {
 							text={looksSensitive(turn.said) ? "Message hidden" : turn.said}
 							source={turn.source}
 						/>
-						{turn.source === "photo" ? null : (
+						{turn.source !== "text" ? null : (
 							<Pressable
 								accessibilityRole="button"
 								accessibilityLabel={`Ask again: ${turn.said}`}

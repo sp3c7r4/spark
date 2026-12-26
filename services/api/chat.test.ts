@@ -116,21 +116,34 @@ const audio = (durationMs: number) => ({
 	audio: { uri: "file:///a.m4a", durationMs },
 });
 
-describe("chat.transcribe", () => {
-	it("returns a sentence the interpreter understands", async () => {
+describe("chat.sendVoice", () => {
+	it("hears the note and drafts a payment, stored as a voice turn", async () => {
 		const a = api();
-		const { text } = await a.chat.transcribe(audio(4000));
-		expect((await a.chat.interpret({ text })).kind).toBe("draft");
+		const r = await a.chat.sendVoice(audio(4000));
+		expect(r.kind).toBe("draft");
+		const c = await a.chat.history.get({ id: r.conversationId });
+		expect(c.turns[0]).toMatchObject({ source: "voice", said: "Voice note" });
+	});
+
+	it("never turns the audio into text for the app", async () => {
+		const r = await api().chat.sendVoice(audio(4000));
+		expect(JSON.stringify(r)).not.toContain("Send 20k");
 	});
 
 	it.each([0, -5, 60_001])("refuses a recording of %d ms", async (ms) => {
-		await expect(api().chat.transcribe(audio(ms))).rejects.toMatchObject({
+		await expect(api().chat.sendVoice(audio(ms))).rejects.toMatchObject({
 			kind: "validation",
 		});
 	});
 
 	it("accepts exactly 60 seconds", async () => {
-		await expect(api().chat.transcribe(audio(60_000))).resolves.toBeTruthy();
+		await expect(api().chat.sendVoice(audio(60_000))).resolves.toBeTruthy();
+	});
+
+	it("asks again when the note is unreadable", async () => {
+		const c = createMockApi({ delayMs: 0 });
+		c.controls.unreadableNext = true;
+		expect((await c.api.chat.sendVoice(audio(3000))).kind).toBe("ask");
 	});
 });
 
@@ -298,7 +311,7 @@ describe("chat.history", () => {
 
 	it("keeps the source of a voice message and a photo", async () => {
 		const { api: a } = createMockApi({ delayMs: 0 });
-		const v = await a.chat.interpret({ text: "hello", source: "voice" });
+		const v = await a.chat.sendVoice(audio(3000));
 		const p = await a.chat.readBill({ image });
 		expect(
 			(await a.chat.history.get({ id: v.conversationId })).turns[0]?.source,

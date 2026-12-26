@@ -308,12 +308,12 @@ export interface ApiClient {
 		interpret(request: {
 			text: string;
 			conversationId?: string;
-			source?: "text" | "voice";
 		}): Promise<ChatReply>;
-		/** Speech to text. The recording is deleted by the app after this call. */
-		transcribe(request: {
+		/** A voice note in, like one sent on WhatsApp. The server listens to it; the app never turns it into text. The app deletes the file after this call. */
+		sendVoice(request: {
 			audio: { uri: string; durationMs: number };
-		}): Promise<{ text: string }>;
+			conversationId?: string;
+		}): Promise<ChatReply>;
 		/** A photo of a bill in. A question or a bill draft out, never a transfer. */
 		readBill(request: {
 			image: { uri: string; width: number; height: number };

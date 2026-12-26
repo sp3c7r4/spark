@@ -66,8 +66,8 @@ const PENDING_NOTICE =
 	"Your last payment is still pending. Please don’t send it again. Check Activity for the result.";
 
 export type Stage = "start" | "listening" | "convo";
-/** Listening: recording, sending it for reading, the sentence heard, or nothing heard. */
-export type Phase = "recording" | "transcribing" | "heard" | "unheard";
+/** Listening: the microphone is on, or the note is being closed and sent. */
+export type Phase = "recording" | "sending";
 export type Outcome =
 	| { kind: "thinking" }
 	| { kind: "ask"; message: string }
@@ -107,7 +107,7 @@ export function useChat() {
 	const [notice, setNotice] = useState<string | null>(null);
 	const [needsSettings, setNeedsSettings] = useState(false);
 	const [photoOpen, setPhotoOpen] = useState(false);
-	const [transcript, setTranscript] = useState("");
+	const sending = useRef(false);
 	const run = useRef(0);
 	const listenRun = useRef(0);
 	const alive = useRef(true);
@@ -162,7 +162,7 @@ export function useChat() {
 	);
 
 	const send = useCallback(
-		async (raw: string, source: "text" | "voice" = "text") => {
+		async (raw: string) => {
 			const said = raw.trim();
 			if (!said || busy || pending) {
 				if (pending) setNotice(PENDING_NOTICE);
@@ -172,10 +172,9 @@ export function useChat() {
 				setNotice(SENSITIVE_TEXT_MESSAGE);
 				return;
 			}
-			await converse(said, source, (id) =>
+			await converse(said, "text", (id) =>
 				getApi().chat.interpret({
 					text: said,
-					source,
 					...(id ? { conversationId: id } : {}),
 				}),
 			);
@@ -184,10 +183,10 @@ export function useChat() {
 	);
 
 	const retry = useCallback(() => {
-		if (turn && turn.source !== "photo") {
-			void send(turn.said, turn.source === "voice" ? "voice" : "text");
+		if (turn?.source === "text") {
+			void send(turn.said);
 		} else {
-			// A photo is already deleted, so there is nothing to send again.
+			// A voice note or photo is already deleted, so there is nothing to send again.
 			run.current += 1;
 			setTurn(null);
 			setOutcome(null);
@@ -195,10 +194,10 @@ export function useChat() {
 		}
 	}, [turn, send]);
 
-	/** Edit: the sentence goes back in the box (a photo has none). */
+	/** Edit: the sentence goes back in the box (a voice note or photo has none). */
 	const edit = useCallback(() => {
 		if (busy) return;
-		const said = turn && turn.source !== "photo" ? turn.said : "";
+		const said = turn?.source === "text" ? turn.said : "";
 		run.current += 1;
 		resetFlow();
 		setTurn(null);
@@ -238,9 +237,9 @@ export function useChat() {
 	}, [busy, pending, prefill]);
 
 	const cancelListening = useCallback(() => {
+		if (sending.current) return; // the note is already on its way
 		listenRun.current += 1;
 		void voiceCancel();
-		setTranscript("");
 		setStage("start");
 	}, [voiceCancel]);
 
@@ -249,14 +248,13 @@ export function useChat() {
 		// A card on screen, a payment in flight or a recording already running keeps the microphone off.
 		if (
 			busy ||
-			(stage === "listening" && phase !== "unheard") ||
+			stage === "listening" ||
 			flow.step === "review" ||
 			flow.step === "pin"
 		)
 			return;
 		setNotice(null);
 		setNeedsSettings(false);
-		setTranscript("");
 		const mine = ++listenRun.current;
 		const started = await voiceStart();
 		if (!alive.current || mine !== listenRun.current) {
@@ -276,30 +274,36 @@ export function useChat() {
 		}
 		setPhase("recording");
 		setStage("listening");
-	}, [voiceStart, voiceCancel, busy, pending, stage, phase, flow.step]);
+	}, [voiceStart, voiceCancel, busy, pending, stage, flow.step]);
 
-	/** Stop recording, send it for reading, delete it, show the sentence. */
+	/** Stop recording and send the note to the server as it is. The file is deleted once the reply is back. */
 	const finishRecording = useCallback(async () => {
-		if (phase !== "recording") return;
-		const mine = ++listenRun.current;
-		setPhase("transcribing");
+		if (stage !== "listening" || phase !== "recording" || sending.current) {
+			return;
+		}
+		sending.current = true;
+		setPhase("sending");
 		const recording = await voiceStop();
 		try {
-			if (!recording) throw new ApiError("unknown");
-			const { text: heard } = await getApi().chat.transcribe({
-				audio: recording,
-			});
-			if (!alive.current || mine !== listenRun.current) return;
-			if (heard.trim()) {
-				setTranscript(heard.trim());
-				setPhase("heard");
-			} else setPhase("unheard");
-		} catch {
-			if (alive.current && mine === listenRun.current) setPhase("unheard");
+			if (!recording || !alive.current) {
+				if (alive.current) {
+					setStage("start");
+					setNotice("I couldn’t record that. Try again.");
+				}
+				return;
+			}
+			const length = `${Math.floor(recording.durationMs / 60000)}:${String(Math.floor((recording.durationMs % 60000) / 1000)).padStart(2, "0")}`;
+			await converse(`Voice note, ${length}`, "voice", (id) =>
+				getApi().chat.sendVoice({
+					audio: recording,
+					...(id ? { conversationId: id } : {}),
+				}),
+			);
 		} finally {
+			sending.current = false;
 			deleteQuietly(recording?.uri);
 		}
-	}, [phase, voiceStop]);
+	}, [stage, phase, voiceStop, converse]);
 
 	/* A phone call or the app going to the background cancels the recording. */
 	useEffect(() => {
@@ -411,7 +415,6 @@ export function useChat() {
 		canPrefill: !busy && !pending,
 		photoOpen,
 		setPhotoOpen,
-		transcript,
 		send,
 		retry,
 		edit,
