@@ -24,6 +24,8 @@ export type MockControls = {
 	/** The next bill payment is accepted but still pending. */
 	pendingNext: boolean;
 	unauthorized: boolean;
+	/** The next bill photo cannot be read. */
+	unreadableNext: boolean;
 };
 
 /* @info - Development numbers for trying the sign-up screens. Code 123456 is right, BVN 22222222222 matches, anything else does not. Limits: 5 wrong codes lock for 15 minutes, a 4th resend is refused, 3 failed BVN checks lock for 15 minutes. */
@@ -81,6 +83,7 @@ export function createMockApi(options: MockOptions = {}) {
 		timeoutNext: false,
 		pendingNext: false,
 		unauthorized: false,
+		unreadableNext: false,
 	};
 
 	const wait = () => new Promise<void>((r) => setTimeout(r, delay));
@@ -213,7 +216,29 @@ export function createMockApi(options: MockOptions = {}) {
 		me,
 	});
 
-	const chatMock = createChatMock({ enter, phone: () => profile.phone });
+	const chatMock = createChatMock({
+		enter,
+		phone: () => profile.phone,
+		unreadable: () => {
+			const was = controls.unreadableNext;
+			controls.unreadableNext = false;
+			return was;
+		},
+	});
+
+	/* @info - Runs a pay call and tells chat history how it ended. A timeout may still have charged, so it counts as pending. */
+	async function tracked<
+		R extends { status: "successful" | "pending"; transactionId: string },
+	>(turn: string | undefined, run: () => Promise<R>): Promise<R> {
+		try {
+			const result = await run();
+			chatMock.settle(turn, result);
+			return result;
+		} catch (e) {
+			if (e instanceof ApiError) chatMock.settle(turn, e);
+			throw e;
+		}
+	}
 
 	const api: ApiClient = {
 		auth: {
@@ -383,7 +408,10 @@ export function createMockApi(options: MockOptions = {}) {
 				return JSON.parse(JSON.stringify(found)) as TransactionDetail;
 			},
 		},
-		transfers: transfersMock,
+		transfers: {
+			...transfersMock,
+			send: (r) => tracked(r.chatTurn, () => transfersMock.send(r)),
+		},
 		chat: chatMock,
 		limits: {
 			async get() {
@@ -416,7 +444,10 @@ export function createMockApi(options: MockOptions = {}) {
 				};
 			},
 		},
-		bills: billsMock,
+		bills: {
+			...billsMock,
+			pay: (r) => tracked(r.chatTurn, () => billsMock.pay(r)),
+		},
 		notifications: {
 			async list() {
 				await enter();

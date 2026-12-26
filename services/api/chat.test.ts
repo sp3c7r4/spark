@@ -7,7 +7,7 @@ describe("chat.interpret", () => {
 		const r = await api().chat.interpret({
 			text: "Send 20k to Bukola for the generator repair",
 		});
-		expect(r).toEqual({
+		expect(r).toMatchObject({
 			kind: "draft",
 			draft: {
 				kind: "transfer",
@@ -32,7 +32,7 @@ describe("chat.interpret", () => {
 
 	it("drafts airtime for the user's own number on their network", async () => {
 		const r = await api().chat.interpret({ text: "Buy me 1k MTN airtime" });
-		expect(r).toEqual({
+		expect(r).toMatchObject({
 			kind: "draft",
 			draft: {
 				kind: "bill",
@@ -78,7 +78,7 @@ describe("chat.interpret", () => {
 		["Pay Ikeja light", "How much should I pay?"],
 		["hello", "Who should I pay, and how much?"],
 	])("asks when it needs more: %s", async (text, message) => {
-		expect(await api().chat.interpret({ text })).toEqual({
+		expect(await api().chat.interpret({ text })).toMatchObject({
 			kind: "ask",
 			message,
 		});
@@ -112,10 +112,210 @@ describe("chat.interpret", () => {
 	});
 });
 
+const audio = (durationMs: number) => ({
+	audio: { uri: "file:///a.m4a", durationMs },
+});
+
 describe("chat.transcribe", () => {
 	it("returns a sentence the interpreter understands", async () => {
 		const a = api();
-		const { text } = await a.chat.transcribe();
+		const { text } = await a.chat.transcribe(audio(4000));
 		expect((await a.chat.interpret({ text })).kind).toBe("draft");
+	});
+
+	it.each([0, -5, 60_001])("refuses a recording of %d ms", async (ms) => {
+		await expect(api().chat.transcribe(audio(ms))).rejects.toMatchObject({
+			kind: "validation",
+		});
+	});
+
+	it("accepts exactly 60 seconds", async () => {
+		await expect(api().chat.transcribe(audio(60_000))).resolves.toBeTruthy();
+	});
+});
+
+const image = { uri: "file:///b.jpg", width: 800, height: 1200 };
+
+describe("chat.readBill", () => {
+	it("drafts an electricity bill, never a transfer", async () => {
+		const r = await api().chat.readBill({ image });
+		expect(r).toMatchObject({
+			kind: "draft",
+			draft: { kind: "bill", request: { kind: "electricity" } },
+		});
+	});
+
+	it("asks when the photo cannot be read", async () => {
+		const c = createMockApi({ delayMs: 0 });
+		c.controls.unreadableNext = true;
+		expect((await c.api.chat.readBill({ image })).kind).toBe("ask");
+		expect((await c.api.chat.readBill({ image })).kind).toBe("draft");
+	});
+
+	it("refuses an empty image", async () => {
+		await expect(
+			api().chat.readBill({ image: { uri: "", width: 1, height: 1 } }),
+		).rejects.toMatchObject({ kind: "validation" });
+		await expect(
+			api().chat.readBill({ image: { uri: "x", width: 0, height: 1 } }),
+		).rejects.toMatchObject({ kind: "validation" });
+	});
+});
+
+describe("chat.history", () => {
+	const pay = (turnId: string) => ({
+		bank: "GTBank",
+		number: "0142778903",
+		amountKobo: 2_000_000,
+		idempotencyKey: `k-${turnId}`,
+		pin: "4829",
+		chatTurn: turnId,
+	});
+
+	it("starts empty", async () => {
+		expect(await api().chat.history.list()).toEqual({ items: [] });
+	});
+
+	it("groups turns by conversation, newest first", async () => {
+		const { api: a } = createMockApi({ delayMs: 0 });
+		const one = await a.chat.interpret({ text: "Pay Bukola" });
+		await a.chat.interpret({ text: "20k", conversationId: one.conversationId });
+		const two = await a.chat.interpret({ text: "Buy me 1k MTN airtime" });
+		expect(two.conversationId).not.toBe(one.conversationId);
+		const { items } = await a.chat.history.list();
+		expect(items.map((i) => i.title)).toEqual([
+			"Buy me 1k MTN airtime",
+			"Pay Bukola",
+		]);
+		const conv = await a.chat.history.get({ id: one.conversationId });
+		expect(conv.turns.map((t) => t.said)).toEqual(["Pay Bukola", "20k"]);
+		expect(conv.turns[0]).toMatchObject({
+			outcome: "asked",
+			question: "How much should I send to Bukola?",
+		});
+	});
+
+	it("does not store a refused sentence", async () => {
+		const { api: a } = createMockApi({ delayMs: 0 });
+		await expect(
+			a.chat.interpret({ text: "send 5k to 0123456789" }),
+		).rejects.toBeTruthy();
+		expect(await a.chat.history.list()).toEqual({ items: [] });
+	});
+
+	it("a draft nobody paid is abandoned, declined when declined", async () => {
+		const { api: a } = createMockApi({ delayMs: 0 });
+		const r = await a.chat.interpret({ text: "Send 20k to Bukola" });
+		const get = async () =>
+			(await a.chat.history.get({ id: r.conversationId })).turns[0];
+		expect(await get()).toMatchObject({
+			outcome: "abandoned",
+			amountKobo: 2_000_000,
+			name: "Bukola Salami",
+		});
+		await a.chat.decline({ turnId: r.turnId });
+		expect((await get())?.outcome).toBe("declined");
+	});
+
+	it("takes the outcome from the pay result, not from the app", async () => {
+		const c = createMockApi({ delayMs: 0 });
+		const r = await c.api.chat.interpret({ text: "Send 20k to Bukola" });
+		const sent = await c.api.transfers.send(pay(r.turnId));
+		const turn = (await c.api.chat.history.get({ id: r.conversationId }))
+			.turns[0];
+		expect(turn).toMatchObject({
+			outcome: "sent",
+			transactionId: sent.transactionId,
+		});
+		// Declining after payment changes nothing.
+		await c.api.chat.decline({ turnId: r.turnId });
+		expect(
+			(await c.api.chat.history.get({ id: r.conversationId })).turns[0]
+				?.outcome,
+		).toBe("sent");
+	});
+
+	it("a timeout is pending, a wrong PIN leaves it abandoned", async () => {
+		const c = createMockApi({ delayMs: 0 });
+		const r = await c.api.chat.interpret({ text: "Send 20k to Bukola" });
+		const outcome = async () =>
+			(await c.api.chat.history.get({ id: r.conversationId })).turns[0]
+				?.outcome;
+		await expect(
+			c.api.transfers.send({ ...pay(r.turnId), pin: "1111" }),
+		).rejects.toBeTruthy();
+		expect(await outcome()).toBe("abandoned");
+		c.controls.timeoutNext = true;
+		await expect(c.api.transfers.send(pay(r.turnId))).rejects.toMatchObject({
+			kind: "timeout",
+		});
+		expect(await outcome()).toBe("pending");
+	});
+
+	it("a bill payment that stays pending shows as pending", async () => {
+		const c = createMockApi({ delayMs: 0 });
+		const r = await c.api.chat.interpret({ text: "Buy me 1k MTN airtime" });
+		if (r.kind !== "draft" || r.draft.kind !== "bill") throw new Error("draft");
+		c.controls.pendingNext = true;
+		await c.api.bills.pay({
+			...r.draft.request,
+			idempotencyKey: "k1",
+			pin: "4829",
+			chatTurn: r.turnId,
+		});
+		expect(
+			(await c.api.chat.history.get({ id: r.conversationId })).turns[0]
+				?.outcome,
+		).toBe("pending");
+	});
+
+	it("pages 20 at a time", async () => {
+		const { api: a } = createMockApi({ delayMs: 0 });
+		for (let i = 0; i < 25; i++) await a.chat.interpret({ text: `hello ${i}` });
+		const first = await a.chat.history.list();
+		expect(first.items).toHaveLength(20);
+		expect(first.items[0]?.title).toBe("hello 24");
+		expect(first.next).toBeTruthy();
+		const second = await a.chat.history.list({ cursor: first.next });
+		expect(second.items).toHaveLength(5);
+		expect(second.next).toBeUndefined();
+	});
+
+	it("removes one, clears all, and refuses an unknown id", async () => {
+		const { api: a } = createMockApi({ delayMs: 0 });
+		const one = await a.chat.interpret({ text: "hello one" });
+		await a.chat.interpret({ text: "hello two" });
+		await a.chat.history.remove({ id: one.conversationId });
+		expect((await a.chat.history.list()).items.map((i) => i.title)).toEqual([
+			"hello two",
+		]);
+		await expect(
+			a.chat.history.get({ id: one.conversationId }),
+		).rejects.toMatchObject({ kind: "rejected" });
+		await a.chat.history.clear();
+		expect(await a.chat.history.list()).toEqual({ items: [] });
+	});
+
+	it("keeps the source of a voice message and a photo", async () => {
+		const { api: a } = createMockApi({ delayMs: 0 });
+		const v = await a.chat.interpret({ text: "hello", source: "voice" });
+		const p = await a.chat.readBill({ image });
+		expect(
+			(await a.chat.history.get({ id: v.conversationId })).turns[0]?.source,
+		).toBe("voice");
+		expect(
+			(await a.chat.history.get({ id: p.conversationId })).turns[0],
+		).toMatchObject({ source: "photo", said: "Photo of a bill" });
+	});
+
+	it("never keeps a PIN or account number", async () => {
+		const c = createMockApi({ delayMs: 0 });
+		const r = await c.api.chat.interpret({ text: "Send 20k to Bukola" });
+		await c.api.transfers.send(pay(r.turnId));
+		const text = JSON.stringify(
+			await c.api.chat.history.get({ id: r.conversationId }),
+		);
+		expect(text).not.toContain("4829");
+		expect(text).not.toContain("0142778903");
 	});
 });

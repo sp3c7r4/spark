@@ -17,6 +17,10 @@ type Options = {
 function guard<T extends object>(group: T): T {
 	const wrapped: Record<string, unknown> = {};
 	for (const [name, fn] of Object.entries(group)) {
+		if (typeof fn === "object" && fn !== null) {
+			wrapped[name] = guard(fn);
+			continue;
+		}
 		wrapped[name] = async (...args: unknown[]) => {
 			try {
 				return await (fn as (...a: unknown[]) => Promise<unknown>)(...args);

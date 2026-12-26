@@ -157,6 +157,8 @@ export type BillQuote = {
 };
 /* @info - The PIN goes out in this one request, is never logged, and never comes back in a result or an error. */
 export type PayBillRequest = BillRequest & {
+	/** The chat turn this pays, so history shows its outcome. */
+	chatTurn?: string;
 	idempotencyKey: string;
 	pin: string;
 };
@@ -183,6 +185,8 @@ export type TransferQuote = {
 	remainingTodayKobo: number;
 };
 export type SendTransferRequest = TransferTarget & {
+	/** The chat turn this pays, so history shows its outcome. */
+	chatTurn?: string;
 	amountKobo: number;
 	note?: string;
 	idempotencyKey: string;
@@ -210,8 +214,43 @@ export type ChatDraft =
 			where: string;
 			request: BillRequest;
 	  };
-export type ChatReply =
-	{ kind: "ask"; message: string } | { kind: "draft"; draft: ChatDraft };
+export type ChatReply = (
+	| { kind: "ask"; message: string }
+	| { kind: "draft"; draft: ChatDraft }
+) & {
+	/** Send it back with the next message so history groups them. */
+	conversationId: string;
+	/** Send it back on the pay call so the service can write the outcome. */
+	turnId: string;
+};
+export type ChatSource = "text" | "voice" | "photo";
+/** Written by the service from the pay result. `abandoned` is a draft nobody paid or declined. */
+export type ChatOutcome =
+	"asked" | "declined" | "sent" | "pending" | "failed" | "abandoned";
+export type ChatTurn = {
+	id: string;
+	/** The sentence. A photo turn says "Photo of a bill". */
+	said: string;
+	source: ChatSource;
+	/** The question the AI asked, if it asked one. */
+	question?: string;
+	outcome: ChatOutcome;
+	amountKobo?: number;
+	name?: string;
+	transactionId?: string;
+};
+export type ChatSummary = {
+	id: string;
+	title: string;
+	startedAt: string;
+	outcome: ChatOutcome;
+};
+export type ChatConversation = {
+	id: string;
+	title: string;
+	startedAt: string;
+	turns: ChatTurn[];
+};
 
 /* @info - The daily limit and what is used of it today, in whole kobo. */
 export type LimitInfo = {
@@ -266,9 +305,32 @@ export interface ApiClient {
 	};
 	chat: {
 		/** One message in. A question or a draft payment out. Never moves money. */
-		interpret(request: { text: string }): Promise<ChatReply>;
-		/** Stands in for speech to text until real recording is built. */
-		transcribe(): Promise<{ text: string }>;
+		interpret(request: {
+			text: string;
+			conversationId?: string;
+			source?: "text" | "voice";
+		}): Promise<ChatReply>;
+		/** Speech to text. The recording is deleted by the app after this call. */
+		transcribe(request: {
+			audio: { uri: string; durationMs: number };
+		}): Promise<{ text: string }>;
+		/** A photo of a bill in. A question or a bill draft out, never a transfer. */
+		readBill(request: {
+			image: { uri: string; width: number; height: number };
+			conversationId?: string;
+		}): Promise<ChatReply>;
+		/** The user turned a draft down. Moves no money. */
+		decline(request: { turnId: string }): Promise<void>;
+		history: {
+			/** Newest first, 20 a page. */
+			list(request?: {
+				cursor?: string;
+			}): Promise<{ items: ChatSummary[]; next?: string }>;
+			/** Fails with `rejected` for an id it does not know. */
+			get(request: { id: string }): Promise<ChatConversation>;
+			remove(request: { id: string }): Promise<void>;
+			clear(): Promise<void>;
+		};
 	};
 	limits: {
 		get(): Promise<LimitInfo>;
