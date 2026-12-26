@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Keyboard } from "react-native";
 import { looksSensitive, SENSITIVE_TEXT_MESSAGE } from "../../lib/chat";
 import { ApiError, getApi } from "../../services/api";
 import type { ChatDraft } from "../../services/api/types";
@@ -92,6 +93,7 @@ export function useChat() {
 				return;
 			}
 			setNotice(null);
+			Keyboard.dismiss(); // the card and Approve must not sit under the keyboard
 			resetFlow();
 			const mine = ++run.current;
 			setStage("convo");

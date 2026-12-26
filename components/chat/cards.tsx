@@ -92,7 +92,7 @@ export function ReviewCard({
 					</Text>
 				</Pressable>
 			</View>
-			<Text size={32} weight={500} style={styles.tabular}>
+			<Text size={24} weight={500} style={styles.tabular}>
 				{amount}
 			</Text>
 			<View style={styles.who}>
@@ -133,6 +133,7 @@ export function ReviewCard({
 					<Button
 						label="Decline"
 						variant="soft"
+						compact
 						disabled={busy}
 						onPress={onDecline}
 					/>
@@ -141,6 +142,7 @@ export function ReviewCard({
 					<Button
 						label="Approve"
 						variant="accent"
+						compact
 						disabled={busy}
 						onPress={onApprove}
 					/>
@@ -235,6 +237,7 @@ export function ResultCard({
 					<Button
 						label="Share receipt"
 						variant="soft"
+						compact
 						icon="share"
 						onPress={onShare}
 					/>
@@ -305,9 +308,9 @@ export function Waveform() {
 
 const styles = StyleSheet.create({
 	flex: { flex: 1 },
-	shareGap: { marginTop: 8 },
+	shareGap: { marginTop: 6 },
 	edit: {
-		minHeight: 44,
+		minHeight: 36,
 		minWidth: 44,
 		alignItems: "flex-end",
 		justifyContent: "center",
@@ -325,9 +328,9 @@ const styles = StyleSheet.create({
 	bubble: {
 		alignSelf: "flex-end",
 		maxWidth: 260,
-		paddingVertical: 12,
-		paddingHorizontal: 18,
-		borderRadius: 24,
+		paddingVertical: 8,
+		paddingHorizontal: 14,
+		borderRadius: 20,
 	},
 	voiceRow: {
 		flexDirection: "row",
@@ -336,30 +339,30 @@ const styles = StyleSheet.create({
 		marginBottom: 2,
 	},
 	card: {
-		borderRadius: 32,
-		paddingTop: 12,
-		paddingHorizontal: 20,
-		paddingBottom: 20,
-		gap: 4,
+		borderRadius: 24,
+		paddingTop: 4,
+		paddingHorizontal: 16,
+		paddingBottom: 14,
+		gap: 2,
 	},
-	resultCard: { paddingTop: 20, gap: 8 },
+	resultCard: { paddingTop: 14, gap: 4 },
 	cardTop: {
 		flexDirection: "row",
 		alignItems: "center",
 		justifyContent: "space-between",
-		minHeight: 44,
+		minHeight: 36,
 	},
-	who: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 },
+	who: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
 	avatar: {
-		width: 44,
-		height: 44,
-		borderRadius: 22,
+		width: 36,
+		height: 36,
+		borderRadius: 18,
 		alignItems: "center",
 		justifyContent: "center",
 	},
-	rows: { marginTop: 12, gap: 8 },
+	rows: { marginTop: 8, gap: 4 },
 	between: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
-	pair: { flexDirection: "row", gap: 8, marginTop: 14 },
+	pair: { flexDirection: "row", gap: 8, marginTop: 10 },
 	status: {
 		flexDirection: "row",
 		alignItems: "center",

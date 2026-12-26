@@ -12,6 +12,8 @@ type Props = {
 	/** While loading the button shows a spinner and ignores taps, so a payment cannot be sent twice. */
 	loading?: boolean;
 	icon?: IconName;
+	/** A shorter button (44) for dense cards, such as the chat. */
+	compact?: boolean;
 };
 
 export function Button({
@@ -21,6 +23,7 @@ export function Button({
 	disabled,
 	loading,
 	icon,
+	compact,
 }: Props) {
 	const { colors, radius } = useTheme();
 	const off = disabled || loading;
@@ -56,6 +59,7 @@ export function Button({
 			onPress={onPress}
 			style={({ pressed }) => [
 				styles.base,
+				compact && styles.compact,
 				{
 					backgroundColor: look.bg,
 					borderColor: look.border,
@@ -87,5 +91,6 @@ const styles = StyleSheet.create({
 		borderWidth: 1,
 		paddingHorizontal: 20,
 	},
+	compact: { minHeight: 44, paddingHorizontal: 16 },
 	row: { flexDirection: "row", alignItems: "center", gap: 8 },
 });
