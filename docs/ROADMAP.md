@@ -32,11 +32,13 @@ Each item is one OpenSpec change, in build order.
 
 Placeholders are removed by the feature that replaces each screen.
 
-Nothing left in the screen list. Left out of `spark-chat`, each needs approval for a new dependency or a new API:
+Screens are all built. Follow-ups to the chat, each a drafted OpenSpec change that waits for a decision:
 
-- Real voice recording (`expo-audio`) and bill photos (`expo-image-picker`). The mic shows a fixed sentence for now.
-- Chat history button and a stored conversation.
-- Chat should say a Pending payment is in Activity with a link.
+1. `chat-voice`: real recording. Needs approval for `expo-audio` and the microphone permission.
+2. `chat-photo`: bill from a photo. Needs approval for `expo-image-picker`, the camera and photo permissions, and a board for the photo sheet.
+3. `chat-history`: history button and screen. Needs a decision on where history lives and a board for the History screen.
+
+Also: Chat should say a Pending payment is in Activity with a link.
 
 Small items found in the `sign-up` review, to pick up inside the feature that owns them:
 
