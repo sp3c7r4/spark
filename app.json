@@ -31,7 +31,20 @@
 			],
 			"expo-secure-store",
 			"expo-font",
-			"expo-asset"
+			"expo-asset",
+			[
+				"expo-audio",
+				{
+					"microphonePermission": "Spark uses the microphone so you can say a payment. Recordings are deleted after use."
+				}
+			],
+			[
+				"expo-image-picker",
+				{
+					"photosPermission": "Spark reads a photo of a bill you choose. The photo is deleted after use.",
+					"cameraPermission": "Spark uses the camera to read a photo of a bill. The photo is deleted after use."
+				}
+			]
 		],
 		"scheme": "spark"
 	}
