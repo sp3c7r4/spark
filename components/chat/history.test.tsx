@@ -14,7 +14,13 @@ const mockRouter = {
 	canGoBack: jest.fn(() => true),
 	dismissTo: jest.fn(),
 };
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
+jest.mock("expo-router", () => ({
+	useRouter: () => mockRouter,
+	useFocusEffect: (cb: () => undefined | (() => void)) => {
+		const { useEffect } = require("react");
+		useEffect(() => cb(), []);
+	},
+}));
 
 let mockClient = createMockApi({ delayMs: 0 });
 jest.mock("../../services/api", () => ({
@@ -43,6 +49,25 @@ function confirmAlert(label: string) {
 		},
 	};
 }
+
+describe("History load more", () => {
+	it("keeps the list and shows a line when the next page fails", async () => {
+		for (let i = 0; i < 25; i++) {
+			await mockClient.api.chat.interpret({ text: "hello" });
+		}
+		await renderThemed(<HistoryScreen />);
+		await screen.findByText("Load more");
+		const real = mockClient.api.chat.history.list;
+		mockClient.api.chat.history.list = async (r) => {
+			if (r?.cursor) throw new ApiError("network");
+			return real(r);
+		};
+		await fireEvent.press(screen.getByText("Load more"));
+		expect(await screen.findByText(/No connection/)).toBeTruthy();
+		expect(screen.getByText("Load more")).toBeTruthy();
+		expect(screen.getAllByText("hello").length).toBeGreaterThan(5);
+	});
+});
 
 describe("History list", () => {
 	it("shows the empty line", async () => {
@@ -205,9 +230,8 @@ describe("Conversation", () => {
 	});
 
 	it("labels a voice note and a photo, with no audio or image", async () => {
-		const v = await mockClient.api.chat.interpret({
-			text: "Pay Bukola",
-			source: "voice",
+		const v = await mockClient.api.chat.sendVoice({
+			audio: { uri: "file:///x.m4a", durationMs: 3000 },
 		});
 		await mockClient.api.chat.readBill({
 			image: { uri: "file:///x.jpg", width: 10, height: 10 },

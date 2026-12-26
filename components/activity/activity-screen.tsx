@@ -5,6 +5,7 @@ import { groupByDay } from "../../lib/date";
 import { ApiError, getApi } from "../../services/api";
 import type { ActivityItem } from "../../services/api/types";
 import { useTheme } from "../../theme";
+import { Button } from "../ui/button";
 import { Icon } from "../ui/icon";
 import { Screen } from "../ui/screen";
 import { Skeleton } from "../ui/skeleton";
@@ -18,6 +19,7 @@ type Load =
 	| { status: "error"; error: ApiError }
 	| { status: "ready"; items: ActivityItem[] };
 
+const PAGE = 30;
 const FILTERS: { id: Filter; label: string; empty: string }[] = [
 	{ id: "all", label: "All", empty: "No activity yet" },
 	{ id: "in", label: "Money in", empty: "No money in yet" },
@@ -29,6 +31,8 @@ export function ActivityScreen() {
 	const { colors } = useTheme();
 	const [load, setLoad] = useState<Load>({ status: "loading" });
 	const [filter, setFilter] = useState<Filter>("all");
+	/* @info - A long history is drawn 30 rows at a time, so the screen opens fast however many items there are. */
+	const [visible, setVisible] = useState(PAGE);
 
 	/* @info - A reply for an older load, or one that lands after the screen closed, is dropped. */
 	const loadId = useRef(0);
@@ -66,6 +70,7 @@ export function ActivityScreen() {
 						(filter === "in" ? i.amountKobo > 0 : i.amountKobo < 0),
 				)
 			: [];
+	const rows = shown.slice(0, visible);
 
 	return (
 		<Screen scroll tone="soft" testID="activity">
@@ -93,7 +98,10 @@ export function ActivityScreen() {
 							key={f.id}
 							accessibilityRole="button"
 							accessibilityState={{ selected: on }}
-							onPress={() => setFilter(f.id)}
+							onPress={() => {
+								setFilter(f.id);
+								setVisible(PAGE);
+							}}
 							style={[
 								styles.chip,
 								{ backgroundColor: on ? colors.accent : colors.surface },
@@ -123,7 +131,7 @@ export function ActivityScreen() {
 					{FILTERS.find((f) => f.id === filter)?.empty}
 				</Text>
 			) : (
-				groupByDay(shown, (i) => i.createdAt, now).map((group) => (
+				groupByDay(rows, (i) => i.createdAt, now).map((group) => (
 					<View
 						key={group.label}
 						style={[styles.card, { backgroundColor: colors.surface }]}
@@ -149,6 +157,13 @@ export function ActivityScreen() {
 					</View>
 				))
 			)}
+			{load.status === "ready" && shown.length > visible ? (
+				<Button
+					label="Show more"
+					variant="soft"
+					onPress={() => setVisible((v) => v + PAGE)}
+				/>
+			) : null}
 		</Screen>
 	);
 }

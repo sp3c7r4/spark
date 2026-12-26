@@ -1,5 +1,5 @@
 import { type Href, useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { clock, groupByDay, initials } from "../../lib/date";
@@ -11,6 +11,7 @@ import { unreadCount, useNotifications } from "../../stores/notifications";
 import { useTheme } from "../../theme";
 import { BOLT_PATH } from "../spark-wordmark-paths";
 import { Avatar, type Badge } from "../ui/avatar";
+import { Button } from "../ui/button";
 import { Icon } from "../ui/icon";
 import type { IconName } from "../ui/icons";
 import { Screen } from "../ui/screen";
@@ -74,6 +75,8 @@ export function NotificationsScreen() {
 	}, []);
 
 	const now = new Date();
+	/* @info - Drawn 30 at a time, so a long list opens fast. */
+	const [visible, setVisible] = useState(30);
 	const open = (item: AppNotification) => {
 		void useNotifications.getState().markRead(item.id);
 		const href = hrefFor(item.target);
@@ -139,53 +142,62 @@ export function NotificationsScreen() {
 					</Text>
 				</View>
 			) : (
-				groupByDay(items, (n) => n.createdAt, now).map((group) => (
-					<View
-						key={group.label}
-						style={[styles.card, { backgroundColor: colors.surface }]}
-					>
-						<Text
-							size={14}
-							color="textMuted"
-							accessibilityRole="header"
-							style={styles.day}
+				groupByDay(items.slice(0, visible), (n) => n.createdAt, now).map(
+					(group) => (
+						<View
+							key={group.label}
+							style={[styles.card, { backgroundColor: colors.surface }]}
 						>
-							{group.label}
-						</Text>
-						{group.items.map((item) => (
-							<Pressable
-								key={item.id}
-								accessibilityRole="button"
-								accessibilityLabel={`${item.read ? "" : "Unread. "}${item.title}. ${item.body}. ${clock(item.createdAt)}`}
-								onPress={() => open(item)}
-								style={styles.row}
+							<Text
+								size={14}
+								color="textMuted"
+								accessibilityRole="header"
+								style={styles.day}
 							>
-								<Mark item={item} />
-								<View style={styles.middle}>
-									<Text size={14} weight={item.read ? 400 : 500}>
-										{item.title}
-									</Text>
-									<Text size={12} color="textMuted">
-										{item.body}
-									</Text>
-								</View>
-								<View style={styles.time}>
-									<Text size={12} color="textMuted">
-										{clock(item.createdAt)}
-									</Text>
-									{item.read ? null : (
-										<View
-											accessibilityRole="image"
-											accessibilityLabel="Unread"
-											style={[styles.dot, { backgroundColor: colors.accent }]}
-										/>
-									)}
-								</View>
-							</Pressable>
-						))}
-					</View>
-				))
+								{group.label}
+							</Text>
+							{group.items.map((item) => (
+								<Pressable
+									key={item.id}
+									accessibilityRole="button"
+									accessibilityLabel={`${item.read ? "" : "Unread. "}${item.title}. ${item.body}. ${clock(item.createdAt)}`}
+									onPress={() => open(item)}
+									style={styles.row}
+								>
+									<Mark item={item} />
+									<View style={styles.middle}>
+										<Text size={14} weight={item.read ? 400 : 500}>
+											{item.title}
+										</Text>
+										<Text size={12} color="textMuted">
+											{item.body}
+										</Text>
+									</View>
+									<View style={styles.time}>
+										<Text size={12} color="textMuted">
+											{clock(item.createdAt)}
+										</Text>
+										{item.read ? null : (
+											<View
+												accessibilityRole="image"
+												accessibilityLabel="Unread"
+												style={[styles.dot, { backgroundColor: colors.accent }]}
+											/>
+										)}
+									</View>
+								</Pressable>
+							))}
+						</View>
+					),
+				)
 			)}
+			{status === "ready" && items.length > visible ? (
+				<Button
+					label="Show more"
+					variant="soft"
+					onPress={() => setVisible((v) => v + 30)}
+				/>
+			) : null}
 		</Screen>
 	);
 }

@@ -151,3 +151,21 @@ describe("Notifications states", () => {
 		expect(await screen.findByText("Your Spark account is ready")).toBeTruthy();
 	});
 });
+
+describe("Notifications with a long list", () => {
+	it("draws 30 first and 30 more on Show more", async () => {
+		const base = await mockClient.api.notifications.list();
+		const many = Array.from({ length: 200 }, (_, i) => ({
+			...(base[i % base.length] as (typeof base)[number]),
+			id: `n${i}`,
+		}));
+		mockClient.api.notifications.list = async () => many;
+		await renderThemed(<NotificationsScreen />);
+		await screen.findByText("Show more");
+		const rows = () =>
+			screen.getAllByRole("button", { name: /\d:\d\d/ }).length;
+		expect(rows()).toBe(30);
+		await fireEvent.press(screen.getByText("Show more"));
+		expect(rows()).toBe(60);
+	});
+});

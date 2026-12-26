@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { dateTime } from "../../lib/date";
@@ -80,6 +80,7 @@ export function HistoryScreen() {
 	const { colors } = useTheme();
 	const [load, setLoad] = useState<Load>({ status: "loading" });
 	const [more, setMore] = useState(false);
+	const [moreError, setMoreError] = useState<string | null>(null);
 	const loadId = useRef(0);
 	useEffect(
 		() => () => {
@@ -105,10 +106,31 @@ export function HistoryScreen() {
 		void fetchFirst();
 	}, [fetchFirst]);
 
+	/* Coming back from a conversation (it may have been deleted): refresh quietly, no skeleton. */
+	const seen = useRef(false);
+	useFocusEffect(
+		useCallback(() => {
+			if (!seen.current) {
+				seen.current = true;
+				return;
+			}
+			const mine = ++loadId.current;
+			getApi()
+				.chat.history.list()
+				.then(({ items, next }) => {
+					if (mine === loadId.current) {
+						setLoad({ status: "ready", items, ...(next ? { next } : {}) });
+					}
+				})
+				.catch(() => undefined);
+		}, []),
+	);
+
 	const loadMore = async () => {
 		if (load.status !== "ready" || !load.next || more) return;
 		const mine = loadId.current;
 		setMore(true);
+		setMoreError(null);
 		try {
 			const page = await getApi().chat.history.list({ cursor: load.next });
 			if (mine === loadId.current) {
@@ -119,8 +141,8 @@ export function HistoryScreen() {
 				});
 			}
 		} catch (e) {
-			if (mine === loadId.current)
-				setLoad({ status: "error", error: asError(e) });
+			// The chats already on screen stay; only the extra page failed.
+			if (mine === loadId.current) setMoreError(asError(e).userMessage);
 		} finally {
 			setMore(false);
 		}
@@ -191,6 +213,11 @@ export function HistoryScreen() {
 							</Pressable>
 						))}
 					</View>
+					{moreError ? (
+						<Text color="textMuted" align="center">
+							{moreError}
+						</Text>
+					) : null}
 					{load.next ? (
 						<Button
 							label="Load more"
